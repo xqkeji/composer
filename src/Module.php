@@ -431,7 +431,7 @@ class Module implements EventSubscriberInterface
             }
 
             // 使用 exec 创建 junction
-            $command = sprintf('mklink /J "%s" "%s"', $targetPath, $packagePath);
+            $command = sprintf('mklink /J %s %s', escapeshellarg($targetPath), escapeshellarg($packagePath));
             exec($command, $output, $returnCode);
 
             if (is_dir($targetPath)) {

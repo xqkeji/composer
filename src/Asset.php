@@ -156,7 +156,7 @@ class Asset
             // 不要先用 is_file() 判断：权限不足时 is_file() 也会返回 false。
             @chmod($path, 0666);
             // chmod 在某些 ACL/文件系统上不生效，attrib 再兜底清一次只读。
-            @exec('attrib -R "' . str_replace('/', '\\', $path) . '" 2>NUL');
+            @exec('attrib -R ' . escapeshellarg(str_replace('/', '\\', $path)) . ' 2>NUL');
             clearstatcache(true, $path);
         }
 

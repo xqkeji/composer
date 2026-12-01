@@ -3,6 +3,39 @@ namespace xqkeji\composer;
 
 class Asset
 {
+    use PathTrait;
+
+    /**
+     * Asset 读写范围守卫：路径归一后必须位于项目根内，且落在 www/asset 目录或
+     * 任一层 resource 目录之下，防止把 config/.env/runtime 等敏感目录读拷到 web 可访问处
+     * 或越权删除。越界/越出根直接抛错。
+     */
+    public static function assertAssetScope(string $path) : void
+    {
+        $abs=self::withinRoot($path);
+        if($abs === null)
+        {
+            throw new \RuntimeException("Asset 操作被拒绝：路径越出项目根目录 - $path");
+        }
+        $root=self::normalizeAbs(self::getRootPath());
+        $rel=ltrim(substr($abs, strlen($root)), DIRECTORY_SEPARATOR);
+        $segs=array_values(array_filter(explode(DIRECTORY_SEPARATOR, $rel), fn($s)=>$s!==''));
+        // www/asset/... （含目录本身）
+        if(count($segs) >= 2 && strcasecmp($segs[0], 'www') === 0 && strcasecmp($segs[1], 'asset') === 0)
+        {
+            return;
+        }
+        // 任一路径段为 resource（src 端 vendor/.../src/resource/... 与 dst 端 resource/... 都覆盖）
+        foreach($segs as $s)
+        {
+            if(strcasecmp($s, 'resource') === 0)
+            {
+                return;
+            }
+        }
+        throw new \RuntimeException("Asset 操作被拒绝：仅允许 www/asset 或 resource 目录内的读写 - $path");
+    }
+
     public static function createDir($path, $mode = 0775, $recursive = true)
     {
         if (is_dir($path)) {
@@ -49,6 +82,8 @@ class Asset
     }
     public static function copyDir(string $src,string $dst) : void
     {
+        static::assertAssetScope($src);
+        static::assertAssetScope($dst);
         $dstExists = is_dir($dst);
         if (!$dstExists) {
             self::createDir($dst);
@@ -83,6 +118,7 @@ class Asset
      */
     public static function rmDir(string $dir)
     {
+        static::assertAssetScope($dir);
         clearstatcache(true, $dir);
         if (!is_dir($dir)) {
             return;

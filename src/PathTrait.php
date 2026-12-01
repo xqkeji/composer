@@ -32,6 +32,78 @@ trait PathTrait{
     }
 
     /**
+     * 词法折叠绝对路径中的 . 与 ..（不访问文件系统，目标可不存在）。
+     * 盘符统一大写，分隔符统一为当前平台目录分隔符。
+     */
+    public static function normalizeAbs(string $path) : string
+    {
+        $path=str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+        $volume='';
+        if(strlen($path) >= 2 && $path[1] === ':')
+        {
+            $volume=strtoupper(substr($path, 0, 2));
+            $rest=substr($path, 2);
+        }
+        elseif($path !== '' && $path[0] === DIRECTORY_SEPARATOR)
+        {
+            $rest=$path;
+        }
+        else
+        {
+            $rest=DIRECTORY_SEPARATOR.$path;
+        }
+        $segs=[];
+        foreach(explode(DIRECTORY_SEPARATOR, $rest) as $seg)
+        {
+            if($seg === '' || $seg === '.')
+            {
+                continue;
+            }
+            if($seg === '..')
+            {
+                if(!empty($segs))
+                {
+                    array_pop($segs);
+                }
+                continue;
+            }
+            $segs[]=$seg;
+        }
+        return $volume.DIRECTORY_SEPARATOR.implode(DIRECTORY_SEPARATOR, $segs);
+    }
+
+    /**
+     * $path 归一化后是否严格位于 $root 之内（含边界）。Windows 不区分大小写。
+     */
+    public static function pathWithin(string $path, string $root) : bool
+    {
+        $path=rtrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR);
+        $root=rtrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $root), DIRECTORY_SEPARATOR);
+        if($path === '' || $root === '')
+        {
+            return false;
+        }
+        $prefix=$root.DIRECTORY_SEPARATOR;
+        return DIRECTORY_SEPARATOR === '\\'
+            ? stripos($path.DIRECTORY_SEPARATOR, $prefix) === 0
+            : strpos($path.DIRECTORY_SEPARATOR, $prefix) === 0;
+    }
+
+    /**
+     * 把路径（相对则拼到项目根）词法归一；越出项目根返回 null，否则返回归一后的绝对路径。
+     */
+    public static function withinRoot(string $path) : ?string
+    {
+        $root=self::getRootPath();
+        $isAbsolute=(strlen($path) >= 2 && $path[1] === ':')
+            || ($path !== '' && ($path[0] === '/' || $path[0] === '\\'));
+        $joined=$isAbsolute ? $path : $root.DIRECTORY_SEPARATOR.$path;
+        $nRoot=self::normalizeAbs($root);
+        $nAbs=self::normalizeAbs($joined);
+        return self::pathWithin($nAbs, $nRoot) ? $nAbs : null;
+    }
+
+    /**
      * 将数组导出为短数组语法格式
      */
     public static function exportArray(array $data, int $indent = 1): string

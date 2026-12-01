@@ -312,23 +312,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         return false;
     }
 
-    /**
-     * $path 归一化后是否严格位于 $root 之内（含边界）。Windows 不区分大小写。
-     */
-    private static function pathWithin(string $path, string $root) : bool
-    {
-        $path=rtrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR);
-        $root=rtrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $root), DIRECTORY_SEPARATOR);
-        if($path === '' || $root === '')
-        {
-            return false;
-        }
-        $prefix=$root.DIRECTORY_SEPARATOR;
-        return DIRECTORY_SEPARATOR === '\\'
-            ? stripos($path.DIRECTORY_SEPARATOR, $prefix) === 0
-            : strpos($path.DIRECTORY_SEPARATOR, $prefix) === 0;
-    }
-
     public static function processParams(mixed $data) : mixed
     {
         if(is_string($data))
@@ -360,65 +343,18 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     }
 
     /**
-     * 把相对路径映射到项目根下，并做词法归一化（折叠 . 与 ..），拒绝越出项目根的路径。
+     * 把路径映射到项目根下并做词法归一化（折叠 . 与 ..），越出项目根即拒绝。
      * 采用词法归一而非 realpath：目标目录可能尚未创建，且 vendor 下的 symlink/junction
      * 不应被解析到根外。
      */
     private static function confineToRoot(string $relative) : string
     {
-        $root=self::getRootPath();
-        $joined=$root.DIRECTORY_SEPARATOR.str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $relative);
-        $normalized=self::normalizeAbs($joined);
-        $rootNorm=self::normalizeAbs($root);
-        $prefix=$rootNorm.DIRECTORY_SEPARATOR;
-        $inside=DIRECTORY_SEPARATOR === '\\'
-            ? stripos($normalized.DIRECTORY_SEPARATOR, $prefix) === 0
-            : strpos($normalized.DIRECTORY_SEPARATOR, $prefix) === 0;
-        if(!$inside)
+        $normalized=self::withinRoot($relative);
+        if($normalized === null)
         {
             throw new \Exception("被安全策略拒绝的路径参数（越出项目根目录）：{$relative}" , 500);
         }
         return $normalized;
-    }
-
-    /**
-     * 词法折叠绝对路径中的 . 与 ..（不访问文件系统）。
-     */
-    private static function normalizeAbs(string $path) : string
-    {
-        $path=str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
-        $volume='';
-        if(strlen($path) >= 2 && $path[1] === ':')
-        {
-            $volume=strtoupper(substr($path, 0, 2));
-            $rest=substr($path, 2);
-        }
-        elseif($path !== '' && $path[0] === DIRECTORY_SEPARATOR)
-        {
-            $rest=$path;
-        }
-        else
-        {
-            $rest=DIRECTORY_SEPARATOR.$path;
-        }
-        $segs=[];
-        foreach(explode(DIRECTORY_SEPARATOR, $rest) as $seg)
-        {
-            if($seg === '' || $seg === '.')
-            {
-                continue;
-            }
-            if($seg === '..')
-            {
-                if(!empty($segs))
-                {
-                    array_pop($segs);
-                }
-                continue;
-            }
-            $segs[]=$seg;
-        }
-        return $volume.DIRECTORY_SEPARATOR.implode(DIRECTORY_SEPARATOR, $segs);
     }
     public static function processModule(string $moduleName,string $packageName,string $type)
     {

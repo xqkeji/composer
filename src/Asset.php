@@ -6,6 +6,43 @@ class Asset
     use PathTrait;
 
     /**
+     * Asset 允许处理的静态资源扩展名白名单（小写、不含点）。在目录作用域守卫之外再加一层
+     * 内容类型限制：只放行脚本/样式/图片/字体/文本等静态资源，杜绝把 .php/.so/.env 等
+     * 文件拷进 web 可达目录。仅约束"拷贝写入"，不约束删除（卸载需把历史文件清干净）。
+     */
+    protected static $allowedExtensions = [
+        'js', 'css', 'map',
+        'gif', 'png', 'jpg', 'jpeg',
+        'woff', 'woff2', 'ttf', 'otf', 'eot', 'ttc',
+        'md', 'txt',
+    ];
+
+    /**
+     * 取文件扩展名：最后一个点之后的部分，小写。无点、或以点开头的隐藏文件（.env/.gitkeep）
+     * 返回空串，交由白名单判为不允许。
+     */
+    public static function fileExtension(string $path) : string
+    {
+        $name = basename(str_replace('\\', '/', $path));
+        $dot = strrpos($name, '.');
+        if ($dot === false || $dot === 0) {
+            return '';
+        }
+        return strtolower(substr($name, $dot + 1));
+    }
+
+    /**
+     * 单个文件的类型守卫：扩展名不在白名单（含无扩展名）即抛错。
+     */
+    public static function assertAllowedFile(string $path) : void
+    {
+        $ext = static::fileExtension($path);
+        if ($ext === '' || !in_array($ext, static::$allowedExtensions, true)) {
+            throw new \RuntimeException("Asset 操作被拒绝：不允许的文件类型 - $path" . ($ext === '' ? '（无扩展名）' : '（.' . $ext . '）'));
+        }
+    }
+
+    /**
      * Asset 读写范围守卫：路径归一后必须位于项目根内，且落在 www/asset 目录或
      * 任一层 resource 目录之下，防止把 config/.env/runtime 等敏感目录读拷到 web 可访问处
      * 或越权删除。越界/越出根直接抛错。
@@ -100,6 +137,7 @@ class Asset
             $from = $src . DIRECTORY_SEPARATOR . $file;
             $to = $dst . DIRECTORY_SEPARATOR . $file;
             if (is_file($from)) {
+                static::assertAllowedFile($from);
                 copy($from, $to);
                 @chmod($to, 0775);
 

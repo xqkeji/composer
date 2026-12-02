@@ -28,7 +28,15 @@ trait PathTrait{
     }
     public static function filePutContents(string $filename,array $data) : void
     {
-        file_put_contents($filename,"<?php\r\n return ".self::exportArray($data).';');
+        // 只允许写项目 config/ 下的数据文件：钩子可以把本方法当作落盘入口，
+        // 写入内容虽只能是 var_export 出来的数组，但落点不该由外部决定。
+        $target=self::withinRoot($filename);
+        $configDir=self::normalizeAbs(self::getRootConfigPath());
+        if($target === null || !self::pathWithin($target,$configDir))
+        {
+            throw new \Exception("被安全策略拒绝的配置文件写入（不在项目 config 目录内）：$filename" , 500);
+        }
+        file_put_contents($target,"<?php\r\n return ".self::exportArray($data).';');
     }
 
     /**

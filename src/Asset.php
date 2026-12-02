@@ -43,11 +43,9 @@ class Asset
     }
 
     /**
-     * Asset 读写范围守卫：路径归一后必须位于项目根内，且落在 www/asset 目录或
-     * 任一层 resource 目录之下，防止把 config/.env/runtime 等敏感目录读拷到 web 可访问处
-     * 或越权删除。越界/越出根直接抛错。
+     * 归一并校验路径落在项目根内，返回相对根的路径段。越出根直接抛错。
      */
-    public static function assertAssetScope(string $path) : void
+    private static function segmentsInRoot(string $path) : array
     {
         $abs=self::withinRoot($path);
         if($abs === null)
@@ -56,31 +54,95 @@ class Asset
         }
         $root=self::normalizeAbs(self::getRootPath());
         $rel=ltrim(substr($abs, strlen($root)), DIRECTORY_SEPARATOR);
-        $segs=array_values(array_filter(explode(DIRECTORY_SEPARATOR, $rel), fn($s)=>$s!==''));
-        // www/asset/... （含目录本身）
+        return array_values(array_filter(explode(DIRECTORY_SEPARATOR, $rel), fn($s)=>$s!==''));
+    }
+
+    /**
+     * 是否为静态资源目录：www/asset/... 或任一层 resource/...
+     */
+    private static function isWebAssetPath(array $segs) : bool
+    {
         if(count($segs) >= 2 && strcasecmp($segs[0], 'www') === 0 && strcasecmp($segs[1], 'asset') === 0)
         {
-            return;
+            return true;
         }
-        // 任一路径段为 resource（src 端 vendor/.../src/resource/... 与 dst 端 resource/... 都覆盖）
         foreach($segs as $s)
         {
             if(strcasecmp($s, 'resource') === 0)
             {
-                return;
+                return true;
             }
         }
-        throw new \RuntimeException("Asset 操作被拒绝：仅允许 www/asset 或 resource 目录内的读写 - $path");
+        return false;
+    }
+
+    /**
+     * 写侧/删侧作用域：目标必须落在 www/asset 或 resource 目录内，防止把
+     * config/.env/runtime 等敏感目录读拷到 web 可访问处，或越权删除。
+     */
+    public static function assertAssetScope(string $path) : void
+    {
+        if(!self::isWebAssetPath(self::segmentsInRoot($path)))
+        {
+            throw new \RuntimeException("Asset 操作被拒绝：仅允许 www/asset 或 resource 目录内的读写 - $path");
+        }
+    }
+
+    /**
+     * 读侧作用域：静态资源目录之外，额外放行包源码目录 vendor/{vendor}/{package}/src/...
+     * 官方资源包钩子的实际形态是 {"vendor/xqkeji/xq-res-jquery/src/":"resource/jquery/"}，
+     * 源端没有 resource 段，故只读一侧必须允许包内 src；写入一侧仍锁在静态资源目录。
+     */
+    public static function assertSourceScope(string $path) : void
+    {
+        $segs=self::segmentsInRoot($path);
+        if(self::isWebAssetPath($segs))
+        {
+            return;
+        }
+        if(count($segs) >= 4 && strcasecmp($segs[0], 'vendor') === 0 && strcasecmp($segs[3], 'src') === 0)
+        {
+            return;
+        }
+        throw new \RuntimeException("Asset 读取被拒绝：仅允许 www/asset、resource 目录或包源码目录 vendor/*/*/src/ 内的读取 - $path");
+    }
+
+    /**
+     * 删除作用域：写侧规则之外，还要求至少落在锚点目录下一层，
+     * 不许把 www/asset 或某个 resource 目录整体清空（卸载只应删自己的子目录）。
+     */
+    public static function assertDeleteScope(string $path) : void
+    {
+        $segs=self::segmentsInRoot($path);
+        if(!self::isWebAssetPath($segs))
+        {
+            throw new \RuntimeException("Asset 删除被拒绝：仅允许 www/asset 或 resource 目录内的删除 - $path");
+        }
+        $isAssetAnchor=count($segs) === 2 && strcasecmp($segs[0], 'www') === 0 && strcasecmp($segs[1], 'asset') === 0;
+        if($isAssetAnchor || strcasecmp((string)end($segs), 'resource') === 0)
+        {
+            throw new \RuntimeException("Asset 删除被拒绝：不能整体清空 www/asset 或 resource 目录本身，请指定其子目录 - $path");
+        }
     }
 
     public static function createDir($path, $mode = 0775, $recursive = true)
+    {
+        static::assertAssetScope((string)$path);
+        return static::makeDir((string)$path, $mode, $recursive);
+    }
+
+    /**
+     * 建目录的实际执行体。父级补建不再重复作用域校验：`www/asset` 的父级 `www`
+     * 本身不在资源目录内，但补建它是必要的，且守卫已在最外层入口判过落点。
+     */
+    private static function makeDir(string $path, $mode = 0775, bool $recursive = true) : bool
     {
         if (is_dir($path)) {
             return true;
         }
         $parentDir = dirname($path);
         if ($recursive && !is_dir($parentDir) && $parentDir !== $path) {
-            static::createDir($parentDir, $mode, true);
+            static::makeDir($parentDir, $mode, true);
         }
         try {
             if (!mkdir($path, $mode)) {
@@ -119,11 +181,18 @@ class Asset
     }
     public static function copyDir(string $src,string $dst) : void
     {
-        static::assertAssetScope($src);
+        static::assertSourceScope($src);
         static::assertAssetScope($dst);
-        $dstExists = is_dir($dst);
-        if (!$dstExists) {
+        $srcAnchor=realpath($src);
+        if ($srcAnchor === false) {
+            throw new \InvalidArgumentException("Unable to open directory: $src");
+        }
+        if (!is_dir($dst)) {
             self::createDir($dst);
+        }
+        $dstAnchor=realpath($dst);
+        if ($dstAnchor === false) {
+            throw new \RuntimeException("Asset 拷贝失败：无法解析目标目录 - $dst");
         }
 
         $handle = opendir($src);
@@ -136,6 +205,23 @@ class Asset
             }
             $from = $src . DIRECTORY_SEPARATOR . $file;
             $to = $dst . DIRECTORY_SEPARATOR . $file;
+            // 词法作用域之外再核对真实落点：包里可能带符号链接（--prefer-source、path 仓库
+            // 的本地目录、旧版 Composer 解压），锚点取 realpath($src)/realpath($dst)，
+            // 因此 vendor 下的 junction 不会被误判，只有指向包外的链接会被拦下。
+            $fromReal = realpath($from);
+            if ($fromReal === false || !self::pathWithin($fromReal, $srcAnchor)) {
+                throw new \RuntimeException("Asset 拷贝被拒绝：$from 指向源目录之外（符号链接）");
+            }
+            $toReal = realpath($to);
+            if ($toReal !== false && !self::pathWithin($toReal, $dstAnchor)) {
+                throw new \RuntimeException("Asset 拷贝被拒绝：$to 已存在且指向目标目录之外（符号链接）");
+            }
+            if (is_link($from)) {
+                throw new \RuntimeException("Asset 拷贝被拒绝：不拷贝符号链接 - $from");
+            }
+            if (!is_file($from) && self::samePath($fromReal, $srcAnchor)) {
+                throw new \RuntimeException("Asset 拷贝被拒绝：目录链接指回自身，会造成无限递归 - $from");
+            }
             if (is_file($from)) {
                 static::assertAllowedFile($from);
                 copy($from, $to);
@@ -149,6 +235,17 @@ class Asset
     }
 
     /**
+     * 两个绝对路径是否指向同一位置（Windows 不区分大小写、忽略尾部分隔符）。
+     */
+    private static function samePath(string $a, string $b) : bool
+    {
+        $trim=function(string $p) : string { return rtrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $p), DIRECTORY_SEPARATOR); };
+        $a=$trim($a);
+        $b=$trim($b);
+        return DIRECTORY_SEPARATOR === '\\' ? strcasecmp($a, $b) === 0 : $a === $b;
+    }
+
+    /**
      * 递归删除目录。
      *
      * Windows 上不再吞掉文件删除失败：任何一项删不掉都会抛出带路径的异常，
@@ -156,7 +253,16 @@ class Asset
      */
     public static function rmDir(string $dir)
     {
-        static::assertAssetScope($dir);
+        static::assertDeleteScope($dir);
+        static::removeDir($dir);
+    }
+
+    /**
+     * 递归删除的实际执行体：作用域只在入口判一次，子目录里再出现名为 resource
+     * 的合法子目录不会被"不许清空 resource 本体"的规则误伤。
+     */
+    private static function removeDir(string $dir) : void
+    {
         clearstatcache(true, $dir);
         if (!is_dir($dir)) {
             return;
@@ -186,7 +292,7 @@ class Asset
             if (is_link($path) || static::isLocalLink($path)) {
                 static::unlink($path);
             } elseif (is_dir($path)) {
-                static::rmDir($path);
+                static::removeDir($path);
             } else {
                 static::unlink($path);
             }
@@ -222,6 +328,7 @@ class Asset
      */
     public static function unlink(string $path)
     {
+        static::assertAssetScope($path);
         clearstatcache(true, $path);
         $isDirLink = static::isLocalLink($path) && is_dir($path);
 

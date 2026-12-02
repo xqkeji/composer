@@ -380,7 +380,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         }
         elseif($type=='uninstall')
         {
-            AutoLoad::removeLoad($autoload);
+            AutoLoad::removeLoad($packageName,$autoload);
         }
         elseif($type=='update')
         {

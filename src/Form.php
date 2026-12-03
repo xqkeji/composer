@@ -637,6 +637,12 @@ class Form
     {
         // 转换为大驼峰类名
         $className = $this->toCamelCase($elementName);
+        // 类名同时用作元素文件名、表单 $el 引用与生成类的类名，须为标识符；
+        // -e 传入的元素名此前未经校验，含 / 或引号时会穿越目录或破坏生成的 PHP。
+        if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $className)) {
+            $this->io->write("<error>元素名称格式无效：\"{$elementName}\"（只能包含字母、数字和下划线，且以字母开头）</error>");
+            return null;
+        }
         // 转换为小写下划线格式
         $configName = $this->toSnakeCase($elementName);
 
@@ -783,8 +789,9 @@ class Form
 
         $useText = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'Text';
         $template = $isSearch ? '@search' : '@row';
+        $escapedText = self::escapePhpString($elementText);
 
-        return "<?php\nnamespace {$namespace};\n\nuse {$useText};\n\nclass {$className} extends Text\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$elementText}';\n    protected \$attrs = [\n        'required' => 'true',\n        'class' => 'form-control',\n    ];\n    protected \$filters = ['string'];\n    protected \$vt = ['$required'];\n    protected \$template = '{$template}';\n}\n";
+        return "<?php\nnamespace {$namespace};\n\nuse {$useText};\n\nclass {$className} extends Text\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$escapedText}';\n    protected \$attrs = [\n        'required' => 'true',\n        'class' => 'form-control',\n    ];\n    protected \$filters = ['string'];\n    protected \$vt = ['\$required'];\n    protected \$template = '{$template}';\n}\n";
     }
 
     /**

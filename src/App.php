@@ -11,11 +11,11 @@ class App
      */
     private static function assertModule(string $name,string $packageName) : void
     {
-        if(!preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/',$name))
+        if(!self::isIdentifier($name))
         {
             throw new \Exception("被安全策略拒绝的模块名：\"$name\"（仅允许字母开头的标识符）。",500);
         }
-        if(!preg_match('#^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$#',$packageName))
+        if(!self::isPackageName($packageName))
         {
             throw new \Exception("被安全策略拒绝的包名：\"$packageName\"（须为 vendor/name 形式）。",500);
         }

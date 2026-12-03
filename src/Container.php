@@ -17,7 +17,7 @@ class Container
 
         while(strlen($text) < $length) 
         {
-            $text .= $pool[mt_rand(0, $end)];
+            $text .= $pool[random_int(0, $end)];
         }
 
         return $text;

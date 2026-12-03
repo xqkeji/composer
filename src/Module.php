@@ -161,11 +161,13 @@ class Module implements EventSubscriberInterface
     private function createComposerModule(string $packageName, ?string $targetPath = null, ?string $title = null): void
     {
         // 解析包名: xqkeji/xq-app-home
-        $parts = explode('/', $packageName);
-        if (count($parts) !== 2) {
-            $this->io->write('<error>包名格式无效，应为 vendor/package</error>');
+        // 两段名字会用作本地目录名、包 composer.json 的 name、PSR-4 键与 config/composer.php 的模块键，
+        // 故除段数外还须校验字符集，避免 .. 或分隔符把创建引到目标路径之外。
+        if (!self::isPackageName($packageName)) {
+            $this->io->write('<error>包名格式无效，应为 vendor/package（字母或数字开头，可含 . _ -）</error>');
             return;
         }
+        $parts = explode('/', $packageName);
 
         // 强制指定本地路径
         if (empty($targetPath)) {
@@ -512,6 +514,13 @@ class Module implements EventSubscriberInterface
      */
     public function removeModule(string $name, ?string $localPath = null, bool $deleteLocal = false): void
     {
+        // {name} 会拼进 vendor/{name} 参与删除，且用作配置键，必须是标识符或 vendor/package；
+        // 否则形如 ../../x 的参数会把删除引到项目外。
+        if (!self::isIdentifier($name) && !self::isPackageName($name)) {
+            $this->io->write("<error>模块名/包名格式无效：\"$name\"（须为字母开头的标识符或 vendor/package）</error>");
+            return;
+        }
+
         // 解析包名
         $packageName = $name;
         $moduleName = $name;

@@ -98,6 +98,33 @@ trait PathTrait{
     }
 
     /**
+     * 标识符形态：会以目录名、类名或配置键使用的名字，只允许字母开头，
+     * 后接字母、数字、下划线与连字符。杜绝 .. / \ ; ' 之类的片段流入路径与生成的代码。
+     */
+    public static function isIdentifier(string $name) : bool
+    {
+        return preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/', $name) === 1;
+    }
+
+    /**
+     * composer 包名形态：vendor/name，两段均为字母数字开头的 [A-Za-z0-9._-] 序列。
+     */
+    public static function isPackageName(string $name) : bool
+    {
+        return preg_match('#^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$#', $name) === 1;
+    }
+
+    /**
+     * 单引号 PHP 字面量的内容转义（先反斜杠、再单引号）。
+     * 用于生成类文件里手写拼接的字符串（元素中文名、按钮文案等）；
+     * 数组类配置一律走 exportArray 的 var_export，不需要本函数。
+     */
+    public static function escapePhpString(string $value) : string
+    {
+        return str_replace(["\\", "'"], ["\\\\", "\\'"], $value);
+    }
+
+    /**
      * 把路径（相对则拼到项目根）词法归一；越出项目根返回 null，否则返回归一后的绝对路径。
      */
     public static function withinRoot(string $path) : ?string

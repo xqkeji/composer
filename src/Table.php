@@ -864,7 +864,7 @@ class Table
             . "{$inner}'\$Button',\n"
             . "{$inner}'name' => '" . $button['action'] . "',\n"
             . "{$inner}'attrs' => [\n"
-            . "{$inner}    'value' => '" . $button['value'] . "',\n"
+            . "{$inner}    'value' => '" . self::escapePhpString($button['value']) . "',\n"
             . "{$inner}    'class' => '" . $class . "',\n"
             . "{$inner}],\n"
             . $indent . ']';
@@ -1295,6 +1295,12 @@ PHP;
     {
         // 转换为大驼峰类名
         $className = $this->toCamelCase($elementName);
+        // 类名同时用作元素文件名、表格 $el 引用与生成类的类名，须为标识符；
+        // -e 传入的元素名此前未经校验，含 / 或引号时会穿越目录或破坏生成的 PHP。
+        if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $className)) {
+            $this->io->write("<error>元素名称格式无效：\"{$elementName}\"（只能包含字母、数字和下划线，且以字母开头）</error>");
+            return null;
+        }
         // 转换为小写下划线格式
         $configName = $this->toSnakeCase($elementName);
 
@@ -1436,8 +1442,9 @@ PHP;
         $namespace = "xqkeji\\app\\{$moduleName}\\table\\element";
         $useListItem = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'ListItem';
         $useModel = 'xqkeji' . '\\' . 'mvc' . '\\' . 'builder' . '\\' . 'Model';
+        $escapedText = self::escapePhpString($elementText);
 
-        return "<?php\nnamespace {$namespace};\n\nuse {$useListItem};\nuse {$useModel};\n\nclass {$className} extends ListItem\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$elementText}';\n    protected \$attrs = [\n        'style' => 'min-width:200px;',\n    ];\n}\n";
+        return "<?php\nnamespace {$namespace};\n\nuse {$useListItem};\nuse {$useModel};\n\nclass {$className} extends ListItem\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$escapedText}';\n    protected \$attrs = [\n        'style' => 'min-width:200px;',\n    ];\n}\n";
     }
 
     /**
@@ -1563,12 +1570,14 @@ PHP;
                 continue;
             }
 
+            $escapedCn = self::escapePhpString($tableCn);
             // 命名空间占位符 {MODULE_NAME} -> 当前模块
             $content = str_replace('{MODULE_NAME}', $currentModule, $content);
             // 元素类名 / 引用中的 Tree 后缀 -> 表格大驼峰名（NameTree -> NameTestTree 等）
             $content = str_replace('Tree', $className, $content);
             // 中文名占位符（NameTree::$text 的 {中文名称} 与 FootTree tooltip 的 {中文名}）
-            $content = str_replace(['{中文名称}', '{中文名}'], $tableCn, $content);
+            // 用 strtr 而非 str_replace：后者会把替换串里的 \$ 当作转义序列，含反斜杠的文案会丢字符
+            $content = strtr($content, ['{中文名称}' => $escapedCn, '{中文名}' => $escapedCn]);
             // FootTree::$name 的 {TABELE_NAME}（模板原拼写）-> 表名（模块_表）
             $content = str_replace('{TABELE_NAME}', $configName, $content);
 

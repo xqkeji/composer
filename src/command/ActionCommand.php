@@ -62,6 +62,13 @@ EOF
     {
         $actionName = $input->getArgument('name');
 
+        // 动作名会同时进入命名空间、目录与类声明（预定义动作走白名单，其余原样保留），
+        // 故须为标识符：字母开头，可含数字、下划线与连字符（如 b_close、change_password）。
+        if (!is_string($actionName) || !preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/', $actionName)) {
+            $output->writeln('<error>动作名格式无效，只能包含字母、数字、下划线和连字符，且以字母开头</error>');
+            return 1;
+        }
+
         $context = new Context($this->getIO(), $this->requireComposer());
 
         // 使用当前上下文中的控制器

@@ -442,6 +442,9 @@ class Element
      */
     private function generateElementContent(string $namespace, string $className, string $configName, string $elementText, string $baseClass, string $useBaseClass, string $mode, ?array $items = null, ?string $defaultValue = null, ?array $modelInfo = null, ?array $filters = null, ?array $vt = null): string
     {
+        // 元素中文名会进入生成类的单引号字面量，须按 PHP 字符串转义
+        $escapedText = self::escapePhpString($elementText);
+
         if ($mode === 'form') {
             // 根据类型确定 attrs
             $attrs = $this->buildFormAttrs($baseClass);
@@ -455,7 +458,7 @@ class Element
             // 构建 defaultValue 属性
             $defaultStr = '';
             if ($defaultValue !== null) {
-                $escapedDefault = str_replace("'", "\\'", $defaultValue);
+                $escapedDefault = self::escapePhpString($defaultValue);
                 $defaultStr = "\n    protected \$defaultValue = '{$escapedDefault}';";
             }
 
@@ -477,10 +480,10 @@ class Element
                 $beforeRenderStr = $this->buildBeforeRenderMethod($modelInfo);
             }
 
-            return "<?php\nnamespace {$namespace};\n\nuse {$useBaseClass};\n\nclass {$className} extends {$baseClass}\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$elementText}';\n    protected \$attrs = {$attrs};{$itemsStr}{$defaultStr}{$vtStr}{$filtersStr}{$templateStr}{$beforeRenderStr}\n}\n";
+            return "<?php\nnamespace {$namespace};\n\nuse {$useBaseClass};\n\nclass {$className} extends {$baseClass}\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$escapedText}';\n    protected \$attrs = {$attrs};{$itemsStr}{$defaultStr}{$vtStr}{$filtersStr}{$templateStr}{$beforeRenderStr}\n}\n";
         } else {
             $useModel = 'xqkeji' . '\\' . 'mvc' . '\\' . 'builder' . '\\' . 'Model';
-            return "<?php\nnamespace {$namespace};\n\nuse {$useBaseClass};\nuse {$useModel};\n\nclass {$className} extends {$baseClass}\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$elementText}';\n    protected \$attrs = [\n        'style' => 'min-width:200px;',\n    ];\n}\n";
+            return "<?php\nnamespace {$namespace};\n\nuse {$useBaseClass};\nuse {$useModel};\n\nclass {$className} extends {$baseClass}\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$escapedText}';\n    protected \$attrs = [\n        'style' => 'min-width:200px;',\n    ];\n}\n";
         }
     }
 
@@ -521,8 +524,8 @@ class Element
     {
         $lines = [];
         foreach ($items as $value => $text) {
-            $escapedValue = str_replace("'", "\\'", $value);
-            $escapedText = str_replace("'", "\\'", $text);
+            $escapedValue = self::escapePhpString((string)$value);
+            $escapedText = self::escapePhpString((string)$text);
             $lines[] = "        '{$escapedValue}' => '{$escapedText}'";
         }
         $itemsContent = implode(",\n", $lines);
@@ -787,14 +790,14 @@ class Element
 
         $parts = [];
         foreach ($filters as $item) {
-            $escaped = $this->escapeSingleQuoted($item['name']);
+            $escaped = self::escapePhpString($item['name']);
             if (empty($item['params'])) {
                 $parts[] = "'{$escaped}'";
                 continue;
             }
             $paramParts = [];
             foreach ($item['params'] as $p) {
-                $paramParts[] = "'" . $this->escapeSingleQuoted($p) . "'";
+                $paramParts[] = "'" . self::escapePhpString($p) . "'";
             }
             $parts[] = "'{$escaped}' => [" . implode(', ', $paramParts) . ']';
         }
@@ -813,14 +816,14 @@ class Element
 
         $parts = [];
         foreach ($vt as $rule) {
-            $name = "'" . $this->escapeSingleQuoted($rule['name']) . "'";
+            $name = "'" . self::escapePhpString($rule['name']) . "'";
             if (empty($rule['options'])) {
                 $parts[] = $name;
                 continue;
             }
             $optionParts = [];
             foreach ($rule['options'] as $key => $value) {
-                $escapedKey = $this->escapeSingleQuoted((string)$key);
+                $escapedKey = self::escapePhpString((string)$key);
                 $escapedValue = $this->vtValueLiteral($value);
                 $optionParts[] = "'{$escapedKey}' => {$escapedValue}";
             }
@@ -843,15 +846,7 @@ class Element
         if ($lower === 'true' || $lower === 'false' || $lower === 'null') {
             return $lower;
         }
-        return "'" . $this->escapeSingleQuoted($text) . "'";
-    }
-
-    /**
-     * 单引号字符串转义
-     */
-    private function escapeSingleQuoted(string $value): string
-    {
-        return str_replace(["\\", "'"], ["\\\\", "\\'"], $value);
+        return "'" . self::escapePhpString($text) . "'";
     }
 
     /**
@@ -894,23 +889,39 @@ class Element
 
         // 转换为大驼峰
         $modelName = $this->toCamelCase($modelName);
+        // 模型名与字段名会原样写进生成的 beforeRender 方法体，须为标识符
+        if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $modelName)) {
+            $this->io->write('<error>模型名称格式无效（只能包含字母、数字和下划线，且以字母开头），已跳过模型设置</error>');
+            return null;
+        }
 
         // 交互询问字段名
-        $keyField = $this->io->ask(
-            "<question>请输入列表项下标字段名（默认 'id'）:</question> ",
-            'id'
-        );
+        $keyField = $this->askFieldName('请输入列表项下标字段名（默认 \'id\'）', 'id');
 
-        $valueField = $this->io->ask(
-            "<question>请输入列表项值字段名（默认 'name'）:</question> ",
-            'name'
-        );
+        $valueField = $this->askFieldName('请输入列表项值字段名（默认 \'name\'）', 'name');
 
         return [
             'name' => $modelName,
-            'keyField' => $keyField ?: 'id',
-            'valueField' => $valueField ?: 'name',
+            'keyField' => $keyField,
+            'valueField' => $valueField,
         ];
+    }
+
+    /**
+     * 询问一个会写进生成代码的字段名：留空取默认值，格式非法则要求重新输入。
+     */
+    private function askFieldName(string $question, string $default): string
+    {
+        while (true) {
+            $value = trim((string)$this->io->ask("<question>{$question}:</question> ", $default));
+            if ($value === '') {
+                return $default;
+            }
+            if (preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $value)) {
+                return $value;
+            }
+            $this->io->write('<error>字段名无效（只能包含字母、数字和下划线，且以字母开头），请重新输入</error>');
+        }
     }
 
     /**

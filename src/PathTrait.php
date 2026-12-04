@@ -36,7 +36,7 @@ trait PathTrait{
         {
             throw new \Exception("被安全策略拒绝的配置文件写入（不在项目 config 目录内）：$filename" , 500);
         }
-        file_put_contents($target,"<?php\r\n return ".self::exportArray($data).';');
+                self::writeFile($target,"<?php\r\n return ".self::exportArray($data).';');
     }
 
     /**
@@ -115,6 +115,28 @@ trait PathTrait{
     }
 
     /**
+     * 可作为 PHP 命名空间段的模块名形态：小写字母开头，仅小写字母、数字与下划线。
+     * 比 isIdentifier 严（不许连字符、不许大写）：登记侧宽松是为了不破坏既有安装的模块映射，
+     * 但生成类文件的 namespace 段一旦带连字符就是非法 PHP（`namespace xqkeji\app\edu-old\form;`）。
+     */
+    public static function isModuleName(string $name) : bool
+    {
+        return preg_match('/^[a-z][a-z0-9_]*$/', $name) === 1;
+    }
+
+    /**
+     * 模块名即将拼进生成代码的 namespace 时使用：形态不合就抛出，别写出无法解析的文件。
+     */
+    public static function moduleNamespace(string $moduleName) : string
+    {
+        if(!self::isModuleName($moduleName))
+        {
+            throw new \Exception("模块名 \"{$moduleName}\" 无法用作命名空间段（须以小写字母开头，仅含小写字母、数字和下划线）。请在 config/composer.php 里修正该模块登记，或改用合规的模块名。", 500);
+        }
+        return $moduleName;
+    }
+
+    /**
      * 单引号 PHP 字面量的内容转义（先反斜杠、再单引号）。
      * 用于生成类文件里手写拼接的字符串（元素中文名、按钮文案等）；
      * 数组类配置一律走 exportArray 的 var_export，不需要本函数。
@@ -122,6 +144,39 @@ trait PathTrait{
     public static function escapePhpString(string $value) : string
     {
         return str_replace(["\\", "'"], ["\\\\", "\\'"], $value);
+    }
+
+    /**
+     * 下划线/小写名转大驼峰：类名、元素引用与生成类的类名统一由此得出。
+     * 原先在 9 个类里各存了一份逐字节等价的副本，改名规则要翻九处，故收在此处。
+     */
+    public static function toCamelCase(string $string) : string
+    {
+        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
+    }
+
+    /**
+     * 大驼峰转小写下划线：配置文件里的名字与命名空间/目录片段用的形态。
+     * 连续大写按 XMLParser -> xml_parser 处理。
+     */
+    public static function toSnakeCase(string $string) : string
+    {
+        $result = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $string);
+        $result = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $result);
+        return strtolower($result);
+    }
+
+    /**
+     * 统一的落盘入口：写失败（文件只读、被其它程序占用、目录不存在、磁盘满）直接抛出。
+     * 各处生成命令原先不判 file_put_contents 的返回值，写失败仍照常打印「✓ 已生成」。
+     * 已有自办错误处理的调用点（判 === false 的那些）不必改用本函数。
+     */
+    public static function writeFile(string $path, string $content) : void
+    {
+        if(@file_put_contents($path, $content) === false)
+        {
+            throw new \Exception("写入失败：{$path}（文件只读、被其它程序占用或目录不存在）。", 500);
+        }
     }
 
     /**

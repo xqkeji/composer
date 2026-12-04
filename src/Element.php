@@ -80,8 +80,8 @@ class Element
             return;
         }
 
-        $className = $this->toCamelCase($elementName);
-        $configName = $this->toSnakeCase($elementName);
+        $className = self::toCamelCase($elementName);
+        $configName = self::toSnakeCase($elementName);
 
         // 确定目录和类型列表
         if ($currentMode === 'form') {
@@ -159,7 +159,7 @@ class Element
         $useBaseClass = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . $elementType;
         $namespace = $this->getElementNamespace($currentModule, $currentMode);
         $content = $this->generateElementContent($namespace, $className, $configName, $elementText, $elementType, $useBaseClass, $currentMode, $parsedItems, $parsedDefault, $modelInfo, $parsedFilters, $parsedVt);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ {$modeLabel}元素已创建: $filePath</info>");
         $this->io->write("  类型: {$elementType}");
@@ -200,8 +200,8 @@ class Element
             return;
         }
 
-        $className = $this->toCamelCase($elementName);
-        $configName = $this->toSnakeCase($elementName);
+        $className = self::toCamelCase($elementName);
+        $configName = self::toSnakeCase($elementName);
 
         if ($currentMode === 'form') {
             $elementPath = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . 'element';
@@ -270,7 +270,7 @@ class Element
         $useBaseClass = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . $elementType;
         $namespace = $this->getElementNamespace($currentModule, $currentMode);
         $content = $this->generateElementContent($namespace, $className, $configName, $elementText, $elementType, $useBaseClass, $currentMode, $parsedItems, $parsedDefault, $modelInfo, $parsedFilters, $parsedVt);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ {$modeLabel}元素已修改: $filePath</info>");
         $this->io->write("  类型: {$elementType}");
@@ -304,7 +304,7 @@ class Element
             return;
         }
 
-        $className = $this->toCamelCase($elementName);
+        $className = self::toCamelCase($elementName);
 
         if ($currentMode === 'form') {
             $elementPath = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . 'element';
@@ -352,7 +352,7 @@ class Element
         $namespace = $this->getElementNamespace($currentModule, 'table');
         $useListSelectModel = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'ListSelectModel';
         $content = "<?php\nnamespace {$namespace};\n\nuse {$useListSelectModel};\n\nclass {$className} extends ListSelectModel\n{\n}\n";
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ 已创建表格元素（ListSelectModel 子类，select_ 约定）: $filePath</info>");
     }
@@ -399,7 +399,7 @@ class Element
 
         // 指定了类型：先转为大驼峰，再验证是否在列表中
         if ($specifiedType !== null) {
-            $normalizedType = $this->toCamelCase($specifiedType);
+            $normalizedType = self::toCamelCase($specifiedType);
             if (!in_array($normalizedType, $types)) {
                 $this->io->write("<error>无效的类型 '{$specifiedType}'，可选类型：" . implode(', ', $types) . "</error>");
                 return null;
@@ -432,9 +432,9 @@ class Element
     private function getElementNamespace(string $moduleName, string $mode): string
     {
         if ($mode === 'form') {
-            return "xqkeji\\app\\{$moduleName}\\form\\element";
+            return "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form\\element";
         }
-        return "xqkeji\\app\\{$moduleName}\\table\\element";
+        return "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\table\\element";
     }
 
     /**
@@ -888,7 +888,7 @@ class Element
         }
 
         // 转换为大驼峰
-        $modelName = $this->toCamelCase($modelName);
+        $modelName = self::toCamelCase($modelName);
         // 模型名与字段名会原样写进生成的 beforeRender 方法体，须为标识符
         if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $modelName)) {
             $this->io->write('<error>模型名称格式无效（只能包含字母、数字和下划线，且以字母开头），已跳过模型设置</error>');
@@ -927,18 +927,8 @@ class Element
     /**
      * 将下划线命名转换为大驼峰命名
      */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
 
     /**
      * 将驼峰命名转换为小写下划线命名
      */
-    private function toSnakeCase(string $string): string
-    {
-        $result = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $string);
-        $result = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $result);
-        return strtolower($result);
-    }
 }

@@ -42,9 +42,9 @@ class Controller
         }
 
         // 转换为小写下划线格式，用于配置文件
-        $configName = $this->toSnakeCase($controllerName);
+        $configName = self::toSnakeCase($controllerName);
         // 大驼峰类名（用于交互提示的默认中文名）
-        $className = $this->toCamelCase($controllerName);
+        $className = self::toCamelCase($controllerName);
 
         // 获取当前模块
         $currentModule = $this->context->getCurrentModule();
@@ -110,7 +110,7 @@ class Controller
             mkdir($controllerPath, 0755, true);
         }
 
-        $className = $this->toCamelCase($controllerName);
+        $className = self::toCamelCase($controllerName);
         $filePath = $controllerPath . DIRECTORY_SEPARATOR . $className . '.php';
 
         if (is_file($filePath)) {
@@ -119,7 +119,7 @@ class Controller
         }
 
         $content = $this->generateControllerContent($className);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ 控制器已创建: $filePath</info>");
     }
@@ -130,7 +130,7 @@ class Controller
     private function generateControllerContent(string $className): string
     {
         $currentModule = $this->context->getCurrentModule();
-        $namespace = "app\\{$currentModule}\\controller";
+        $namespace = "app\\" . self::moduleNamespace($currentModule) . "\\controller";
         
         return <<<PHP
 <?php
@@ -180,7 +180,7 @@ PHP;
         
         // 写回文件
         $content = "<?php\r\nreturn " . $this->exportArray($aclConfig) . ";";
-        file_put_contents($aclFile, $content);
+        self::writeFile($aclFile, $content);
         
         $this->io->write("<info>✓ 已更新 ACL 配置: $aclFile</info>");
     }
@@ -203,7 +203,7 @@ PHP;
             $menuConfig = [];
         }
         
-        $className = $this->toCamelCase($controllerName);
+        $className = self::toCamelCase($controllerName);
         $subject = $controllerTitle !== '' ? $controllerTitle : $className;
         
         // 菜单项结构：url 为 控制器/动作（模块前缀由框架按模块自动补全）
@@ -256,7 +256,7 @@ PHP;
         
         // 写回文件
         $content = "<?php\r\nreturn " . $this->exportArray($menuConfig) . ";";
-        file_put_contents($menuFile, $content);
+        self::writeFile($menuFile, $content);
         
         $this->io->write("<info>✓ 已更新菜单配置: $menuFile</info>");
     }
@@ -405,7 +405,7 @@ PHP;
             'admin' => '系统管理',
             'member' => '会员中心',
         ];
-        return $titles[$groupKey] ?? ($this->toCamelCase($groupKey) . '管理');
+        return $titles[$groupKey] ?? (self::toCamelCase($groupKey) . '管理');
     }
 
     /**
@@ -440,23 +440,4 @@ PHP;
         return $output;
     }
 
-    /**
-     * 将下划线命名转换为大驼峰命名
-     */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
-
-    /**
-     * 将驼峰命名转换为小写下划线命名
-     */
-    private function toSnakeCase(string $string): string
-    {
-        // 先处理连续大写字母（如 XMLParser -> xml_parser）
-        $result = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $string);
-        // 再处理普通驼峰（如 xmlParser -> xml_parser）
-        $result = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $result);
-        return strtolower($result);
-    }
 }

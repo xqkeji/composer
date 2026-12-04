@@ -153,13 +153,18 @@ EOF
         $project['require'][$package] = $requireConstraint;
 
         // 3) 兜底 minimum-stability: dev + prefer-stable: true（dev 分支可解析）
-        if (!isset($project['minimum-stability'])) {
-            $project['minimum-stability'] = 'dev';
-        } elseif ($project['minimum-stability'] !== 'dev') {
-            $project['minimum-stability'] = 'dev';
-            $output->writeln('<comment>minimum-stability 已调整为 dev（以解析本地 dev 分支）</comment>');
+        //    这两个键决定整棵依赖树的取值偏好，属于宿主全局策略，改动必须逐条说明并给出还原命令。
+        $oldStability = $project['minimum-stability'] ?? null;
+        $project['minimum-stability'] = 'dev';
+        if ($oldStability !== null && $oldStability !== 'dev') {
+            $output->writeln("<comment>minimum-stability 由 \"{$oldStability}\" 改为 \"dev\"（本地包报的是 dev-* 版本，不改这一项解析不到）</comment>");
+            $output->writeln('<comment>包装好后若要还原原策略：composer config minimum-stability ' . $oldStability . '</comment>');
         }
+        $oldPrefer = $project['prefer-stable'] ?? null;
         $project['prefer-stable'] = true;
+        if ($oldPrefer === false) {
+            $output->writeln('<comment>prefer-stable 由 false 改为 true：stability 为 dev 时若不优先稳定版，全树会跟着装 dev 分支</comment>');
+        }
 
         // 4) 若本地包是 composer-plugin，在 allow-plugins 中放行
         if ($isPlugin) {

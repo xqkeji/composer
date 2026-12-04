@@ -94,7 +94,7 @@ class Container
                         'key'=>$key,
                     ],
                 ];
-                file_put_contents($containerFile,"<?php\r\n return ".var_export($config,true).';');
+                                self::writeFile($containerFile,"<?php\r\n return ".var_export($config,true).';');
             }
             
         }

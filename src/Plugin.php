@@ -96,7 +96,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         $vendor=str_contains($packageName,'/') ? substr($packageName,0,strpos($packageName,'/')) : '';
         $path=self::getVendorPath().DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$packageName);
         $name=basename($path);
-        $isModule=str_starts_with($name,'xq-app-')||str_starts_with($name,'xq-com-')||str_starts_with($name,'xq-res-');
+        $isModule=str_starts_with($name,'xq-app-')||str_starts_with($name,'xq-res-');
         if($isModule)
         {
             $extra=$package->getExtra();
@@ -126,7 +126,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
      */
     private static function runPackageHooks(string $name,string $packageName,string $type,array $extra,string $eventName,bool $hasHook) : void
     {
-        $moduleName=str_replace(['xq-app-','xq-com-','xq-res-'],'',$name);
+        $moduleName=str_replace(['xq-app-','xq-res-'],'',$name);
         if(str_starts_with($name,'xq-app-'))
         {
             self::processModule($moduleName,$packageName,$type);

@@ -52,9 +52,9 @@ class Form
         }
 
         // 转换为大驼峰类名
-        $className = $this->toCamelCase($formName);
+        $className = self::toCamelCase($formName);
         // 转换为小写下划线格式，用于配置文件
-        $configName = $this->toSnakeCase($formName);
+        $configName = self::toSnakeCase($formName);
 
         // 创建 form 目录
         $formPath = $modulePath . DIRECTORY_SEPARATOR . 'form';
@@ -77,7 +77,7 @@ class Form
                     }
                 }
                 $processedTabGroups[] = [
-                    'name' => $this->toSnakeCase($tabGroup['name']),
+                    'name' => self::toSnakeCase($tabGroup['name']),
                     'text' => $tabGroup['text'],
                     'elements' => $tabElements,
                 ];
@@ -224,7 +224,7 @@ class Form
         }
 
         // 默认搜索字段：select_ 前缀元素取掉前缀后的蛇形名 + _id（select_section → section_id），其余用元素名蛇形
-        $defaultFields = $this->toSnakeCase($className);
+        $defaultFields = self::toSnakeCase($className);
         if (strpos($defaultFields, 'select_') === 0) {
             $defaultFields = substr($defaultFields, strlen('select_')) . '_id';
         }
@@ -362,7 +362,7 @@ class Form
             return;
         }
 
-        $className = $this->toCamelCase($formName);
+        $className = self::toCamelCase($formName);
         $formFile = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($formFile)) {
             $this->io->write("<error>表单不存在: {$formFile}</error>");
@@ -426,7 +426,7 @@ class Form
             return;
         }
 
-        $className = $this->toCamelCase($formName);
+        $className = self::toCamelCase($formName);
         $formFile = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($formFile)) {
             $this->io->write("<error>表单不存在: {$formFile}</error>");
@@ -584,8 +584,8 @@ class Form
      */
     private function resolveOrAddFormElement(string $modulePath, string $elementName, string $currentModule): ?string
     {
-        $className = $this->toCamelCase($elementName);
-        $configName = $this->toSnakeCase($elementName);
+        $className = self::toCamelCase($elementName);
+        $configName = self::toSnakeCase($elementName);
 
         if ($this->findElementInModule('base', $className) !== null) {
             $this->io->write("<info>✓ 复用 base 模块元素: $className</info>");
@@ -636,7 +636,7 @@ class Form
     private function processElement(string $modulePath, string $elementName, string $currentModule, $input = null, $output = null, bool $isSearch = false, ?bool &$freshClass = null): ?string
     {
         // 转换为大驼峰类名
-        $className = $this->toCamelCase($elementName);
+        $className = self::toCamelCase($elementName);
         // 类名同时用作元素文件名、表单 $el 引用与生成类的类名，须为标识符；
         // -e 传入的元素名此前未经校验，含 / 或引号时会穿越目录或破坏生成的 PHP。
         if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $className)) {
@@ -644,7 +644,7 @@ class Form
             return null;
         }
         // 转换为小写下划线格式
-        $configName = $this->toSnakeCase($elementName);
+        $configName = self::toSnakeCase($elementName);
 
         // 1. 先在 base 模块查找
         $baseElementPath = $this->findElementInModule('base', $className);
@@ -765,7 +765,7 @@ class Form
 
         $currentModule = $this->context->getCurrentModule();
         $content = $this->generateElementContent($currentModule, $className, $configName, $elementText, $isSelect, $isSearch);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
         return true;
     }
 
@@ -779,7 +779,7 @@ class Form
      */
     private function generateElementContent(string $moduleName, string $className, string $configName, string $elementText, bool $isSelect = false, bool $isSearch = false): string
     {
-        $namespace = "xqkeji\\app\\{$moduleName}\\form\\element";
+        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form\\element";
 
         if ($isSelect) {
             $useSelectModel = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'SelectModel';
@@ -807,7 +807,7 @@ class Form
         }
 
         $content = $this->generateFormContent($moduleName, $className, $configName, $elementRefs, $isSearchForm);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ " . ($isSearchForm ? '搜索表单' : '表单') . "已创建: $filePath</info>");
     }
@@ -825,7 +825,7 @@ class Form
         }
 
         $content = $this->generateTabFormContent($moduleName, $className, $configName, $tabGroups, $globalRefs);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ Tab表单已创建: $filePath</info>");
     }
@@ -835,7 +835,7 @@ class Form
      */
     private function generateFormContent(string $moduleName, string $className, string $configName, array $elementRefs, bool $isSearchForm = false): string
     {
-        $namespace = "xqkeji\\app\\{$moduleName}\\form";
+        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form";
 
         // 构建元素列表字符串（$item 为字符串=纯引用；为 ['ref','name'] 数组=搜索表单数组项）
         $elementsStr = '';
@@ -871,7 +871,7 @@ class Form
      */
     private function generateTabFormContent(string $moduleName, string $className, string $configName, array $tabGroups, array $globalRefs): string
     {
-        $namespace = "xqkeji\\app\\{$moduleName}\\form";
+        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form";
 
         // 构建Tab结构
         $tabLines = [];
@@ -909,20 +909,8 @@ class Form
     /**
      * 将下划线命名转换为大驼峰命名
      */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
 
     /**
      * 将驼峰命名转换为小写下划线命名
      */
-    private function toSnakeCase(string $string): string
-    {
-        // 先处理连续大写字母（如 XMLParser -> xml_parser）
-        $result = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $string);
-        // 再处理普通驼峰（如 xmlParser -> xml_parser）
-        $result = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $result);
-        return strtolower($result);
-    }
 }

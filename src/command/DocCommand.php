@@ -6,6 +6,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use xqkeji\composer\CommandProvider;
+use xqkeji\composer\Context;
 
 /**
  * xqkeji:doc —— 反射导出全部 xqkeji:* 命令的结构化清单。
@@ -56,6 +57,13 @@ EOF
         $outDir = $input->getOption('output-dir');
         if (empty($outDir)) {
             $outDir = $repoRoot . DIRECTORY_SEPARATOR . 'docs';
+        } else {
+            // 归一为绝对路径再使用：既让下面打印的落点是真位置，也能判断它是否在当前工程/插件仓库之外
+            $outDir = self::absoluteDir((string) $outDir);
+            if (!Context::pathWithin($outDir, Context::normalizeAbs($repoRoot))
+                && !Context::pathWithin($outDir, Context::getRootPath())) {
+                $this->getIO()->write("<comment>注意：输出目录在当前工程与本插件仓库之外，写出位置 {$outDir}</comment>");
+            }
         }
         if (!is_dir($outDir) && !mkdir($outDir, 0755, true) && !is_dir($outDir)) {
             $this->getIO()->write("<error>无法创建输出目录: {$outDir}</error>");
@@ -83,14 +91,26 @@ EOF
             $this->getIO()->write('<error>JSON 编码失败</error>');
             return 1;
         }
-        file_put_contents($jsonPath, $json . "\n");
-        file_put_contents($mdPath, $this->renderMarkdown($data));
+        Context::writeFile($jsonPath, $json . "\n");
+        Context::writeFile($mdPath, $this->renderMarkdown($data));
 
         $io = $this->getIO();
         $io->write("<info>✓ 已导出 {$data['commandCount']} 个命令清单：</info>");
         $io->write("  JSON:     {$jsonPath}");
         $io->write("  Markdown: {$mdPath}");
         return 0;
+    }
+
+    /**
+     * 把 -o 的取值归一为绝对路径（相对当前工作目录，词法折叠 . 与 ..，目录可尚不存在）。
+     */
+    private static function absoluteDir(string $dir): string
+    {
+        if (!preg_match('#^([A-Za-z]:)?[\\\\/]#', $dir)) {
+            $cwd = getcwd();
+            $dir = ($cwd === false ? '' : $cwd . DIRECTORY_SEPARATOR) . $dir;
+        }
+        return Context::normalizeAbs($dir);
     }
 
     /**

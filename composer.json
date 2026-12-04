@@ -18,5 +18,8 @@
     },
     "extra": {
         "class": "xqkeji\\composer\\Plugin"
+    },
+    "scripts": {
+        "test": "php tests/golden.php"
     }
 }

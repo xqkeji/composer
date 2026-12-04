@@ -79,7 +79,7 @@ EOF
         }
 
         // 将控制器名转换为大驼峰类名
-        $controllerClassName = $this->toCamelCase($currentController);
+        $controllerClassName = Context::toCamelCase($currentController);
 
         // 获取当前模块
         $currentModule = $context->getCurrentModule();
@@ -109,20 +109,20 @@ EOF
         $parts = preg_split('/[_\-]/', $actionName);
         if (count($parts) > 1) {
             $subDir = $parts[0];
-            $className = $this->toCamelCase(implode('_', array_slice($parts, 1)));
+            $className = Context::toCamelCase(implode('_', array_slice($parts, 1)));
         } else {
             $subDir = null;
-            $className = $this->toCamelCase($actionName);
+            $className = Context::toCamelCase($actionName);
         }
 
         // 构建命名空间和文件路径
         if ($subDir !== null) {
-            $namespace = "app\\{$currentModule}\\controller\\{$controllerClassName}\\{$subDir}";
+            $namespace = "app\\" . Context::moduleNamespace($currentModule) . "\\controller\\{$controllerClassName}\\{$subDir}";
             $actionDir = $modulePath . DIRECTORY_SEPARATOR . 'controller'
                 . DIRECTORY_SEPARATOR . $controllerClassName . DIRECTORY_SEPARATOR . $subDir;
             $baseUseClass = "xqkeji\\mvc\\action\\{$subDir}\\{$className}";
         } else {
-            $namespace = "app\\{$currentModule}\\controller\\{$controllerClassName}";
+            $namespace = "app\\" . Context::moduleNamespace($currentModule) . "\\controller\\{$controllerClassName}";
             $actionDir = $modulePath . DIRECTORY_SEPARATOR . 'controller'
                 . DIRECTORY_SEPARATOR . $controllerClassName;
             $baseUseClass = "xqkeji\\mvc\\action\\{$className}";
@@ -155,11 +155,11 @@ EOF
             $content = $this->generateCustomAction($namespace, $className);
         }
 
-        file_put_contents($filePath, $content);
+        Context::writeFile($filePath, $content);
         $output->writeln("<info>✓ 动作类已创建: $filePath</info>");
 
         // 写入语言配置（中文名称）
-        $controllerName = $this->toSnakeCase($currentController);
+        $controllerName = Context::toSnakeCase($currentController);
         $controllerTitle = Lang::readControllerTitle($modulePath, $currentModule, $controllerName);
         $title = $input->getOption('title');
 
@@ -362,21 +362,4 @@ class {$className} extends Action
 PHP;
     }
 
-    /**
-     * 将下划线命名转换为大驼峰命名
-     */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
-
-    /**
-     * 将驼峰命名转换为小写下划线命名
-     */
-    private function toSnakeCase(string $string): string
-    {
-        $result = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $string);
-        $result = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $result);
-        return strtolower($result);
-    }
 }

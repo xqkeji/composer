@@ -113,7 +113,7 @@ class Module implements EventSubscriberInterface
     private function createLocalModule(string $moduleName, ?string $title = null): void
     {
         // 验证模块名称
-        if (!preg_match('/^[a-z][a-z0-9_]*$/', $moduleName)) {
+        if (!self::isModuleName($moduleName)) {
             $this->io->write('<error>模块名称格式无效，只能包含小写字母、数字和下划线，且以字母开头</error>');
             return;
         }
@@ -180,10 +180,15 @@ class Module implements EventSubscriberInterface
         
         // 从包名提取模块名: xq-app-home -> home
         $moduleName = $package;
-        if (strpos($package, 'xq-app-') === 0) {
+        if (strpos($package, 'xq-app-') === 0 || strpos($package, 'xq-res-') === 0) {
             $moduleName = substr($package, 7);
-        } elseif (strpos($package, 'xq-com-') === 0 || strpos($package, 'xq-res-') === 0) {
-            $moduleName = substr($package, 7);
+        }
+
+        // 模块名即生成类的命名空间段与 config/composer.php 的键，须为合法标识符；
+        // 前缀不合规范的包（含已弃用的 xq-com-）在此明确拒绝，避免写出 `namespace xqkeji\app\xq-com-x\` 这类非法 PHP。
+        if (!self::isModuleName($moduleName)) {
+            $this->io->write("<error>无法从包名得出合法模块名：\"{$moduleName}\"（须以小写字母开头，仅含小写字母、数字和下划线；包名应为 xq-app- 或 xq-res- 前缀）</error>");
+            return;
         }
 
         // 在指定的本地路径创建包目录（如 F:\docker\code\php\xq-app-site）
@@ -268,7 +273,7 @@ class Module implements EventSubscriberInterface
 
         // 写入配置文件
         $content = "<?php\r\nreturn " . self::exportArray($config) . ";";
-        file_put_contents($configFile, $content);
+        self::writeFile($configFile, $content);
 
         $this->io->write("<info>✓ 已更新 config/composer.php 配置</info>");
     }
@@ -284,7 +289,7 @@ class Module implements EventSubscriberInterface
     private function updateModuleTitle(string $modulePath, string $moduleName, ?string $title): void
     {
         $key = "{$moduleName} module title";
-        $default = $this->toCamelCase($moduleName);
+        $default = self::toCamelCase($moduleName);
 
         if ($title === null || $title === '') {
             // -t 未设置：试读 lang
@@ -327,7 +332,7 @@ class Module implements EventSubscriberInterface
                         $menuConfig[$entry]['title'] = $displayTitle;
                     }
                 }
-                file_put_contents($menuFile, "<?php\r\nreturn " . self::exportArray($menuConfig) . ";");
+                self::writeFile($menuFile, "<?php\r\nreturn " . self::exportArray($menuConfig) . ";");
                 $this->io->write("<info>✓ 已更新菜单配置（模块名称）: $menuFile</info>");
             }
         }
@@ -378,11 +383,11 @@ class Module implements EventSubscriberInterface
         if (!isset($composerJson['autoload']['psr-4'])) {
             $composerJson['autoload']['psr-4'] = [];
         }
-        $composerJson['autoload']['psr-4']["xqkeji\\app\\{$moduleName}\\"] = 'src/';
+        $composerJson['autoload']['psr-4']["xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\"] = 'src/';
 
         // 保存更新后的 composer.json
         $jsonContent = json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        file_put_contents($composerFile, $jsonContent);
+        self::writeFile($composerFile, $jsonContent);
 
         $this->io->write("<info>✓ 已更新包的 composer.json</info>");
     }
@@ -504,7 +509,7 @@ class Module implements EventSubscriberInterface
 
         // 保存更新后的 composer.json
         $jsonContent = json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        file_put_contents($composerFile, $jsonContent);
+        self::writeFile($composerFile, $jsonContent);
 
         $this->io->write("<info>✓ 已更新项目的 composer.json，添加了 path repository</info>");
     }
@@ -530,9 +535,7 @@ class Module implements EventSubscriberInterface
             $parts = explode('/', $name);
             if (count($parts) === 2) {
                 $package = $parts[1];
-                if (strpos($package, 'xq-app-') === 0) {
-                    $moduleName = substr($package, 7);
-                } elseif (strpos($package, 'xq-com-') === 0 || strpos($package, 'xq-res-') === 0) {
+                if (strpos($package, 'xq-app-') === 0 || strpos($package, 'xq-res-') === 0) {
                     $moduleName = substr($package, 7);
                 } else {
                     $moduleName = $package;
@@ -582,32 +585,60 @@ class Module implements EventSubscriberInterface
             $this->io->write("<info>✓ 已从 composer.json 移除 require: $packageName</info>");
         }
         
-        // 移除 path repository
-        if (isset($composerJson['repositories'])) {
-            $composerJson['repositories'] = array_values(array_filter(
-                $composerJson['repositories'],
-                function ($repo) use ($packageName) {
-                    // 保留非 path 类型的 repository
-                    if (!isset($repo['type']) || $repo['type'] !== 'path') {
-                        return true;
-                    }
-                    // 保留其他 path repository
-                    if (isset($repo['url'])) {
-                        $url = $repo['url'];
-                        // 检查是否是指向该包的 repository
-                        if (strpos($url, $packageName) !== false) {
-                            $this->io->write("<info>✓ 已从 composer.json 移除 repository: $url</info>");
-                            return false;
-                        }
-                    }
-                    return true;
+        // 移除指向该包的 path repository
+        if (isset($composerJson['repositories']) && is_array($composerJson['repositories'])) {
+            $repos = $composerJson['repositories'];
+            $keys = array_keys($repos);
+            $wasList = $keys === [] || $keys === range(0, count($keys) - 1);
+            $kept = [];
+            foreach ($repos as $key => $repo) {
+                if (!self::repoPointsToPackage($repo, $key, $packageName, $projectPath)) {
+                    $kept[$key] = $repo;
+                    continue;
                 }
-            ));
+                $url = is_array($repo) && isset($repo['url']) ? $repo['url'] : (string) $key;
+                $this->io->write("<info>✓ 已从 composer.json 移除 repository: $url</info>");
+            }
+            // 保持宿主原有的容器形式：顺序数组不能因为删了一项就变成带整数键的对象
+            $composerJson['repositories'] = $wasList ? array_values($kept) : $kept;
         }
         
         // 保存更新后的 composer.json
         $jsonContent = json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        file_put_contents($composerFile, $jsonContent);
+        self::writeFile($composerFile, $jsonContent);
+    }
+
+    /**
+     * repositories 的某一项是否指向被删除的这个包。
+     *
+     * 旧实现按 url 是否【包含】包名判断，`../xq-app-home-admin`、`../backup/xq-app-home-2024`
+     * 这类无关仓库会被一起删掉。现按「路径末段正是包短名」判断，目录还在时用其 composer.json 的
+     * name 复核 vendor（防止同名不同厂商）；含 `*` 的通配仓库覆盖多个包，不按单包删除。
+     */
+    private static function repoPointsToPackage($repo, $key, string $packageName, string $projectPath): bool
+    {
+        if ((string) $key === $packageName) {
+            return true;
+        }
+        if (!is_array($repo) || ($repo['type'] ?? null) !== 'path') {
+            return false;
+        }
+        $url = rtrim(str_replace('\\', '/', (string) ($repo['url'] ?? '')), '/');
+        $segs = explode('/', $url);
+        $last = (string) end($segs);
+        if ($last === '' || strpos($last, '*') !== false || $last !== basename($packageName)) {
+            return false;
+        }
+        $isAbsolute = (bool) preg_match('#^([A-Za-z]:)?[\\\\/]#', $url);
+        $real = realpath($isAbsolute
+            ? str_replace('/', DIRECTORY_SEPARATOR, $url)
+            : $projectPath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $url));
+        if ($real === false) {
+            return true;
+        }
+        $cfg = json_decode((string) @file_get_contents($real . DIRECTORY_SEPARATOR . 'composer.json'), true);
+        $name = is_array($cfg) ? ($cfg['name'] ?? null) : null;
+        return $name === null || $name === $packageName;
     }
     
     /**
@@ -628,7 +659,7 @@ class Module implements EventSubscriberInterface
             
             // 写入配置文件
             $content = "<?php\r\nreturn " . self::exportArray($config) . ";";
-            file_put_contents($configFile, $content);
+            self::writeFile($configFile, $content);
             
             $this->io->write("<info>✓ 已从 config/composer.php 移除模块: $moduleName</info>");
         }
@@ -661,6 +692,14 @@ class Module implements EventSubscriberInterface
     }
     
     /**
+     * example 骨架中只作为 xqkeji:table 复制源的技术模板目录。
+     * 这些文件带 {CONTROLLER_NAME} 占位符、类名与所在目录不一致，属于生成器素材而非模块代码，
+     * 原样复制进模块会得到无法解析的 controller/tree/*.php 与命名空间错位的 table/element/tree/*.php，
+     * 故骨架复制时整体跳过（生成树表/拖拽表时由 Table 按表名替换后写入正确位置）。
+     */
+    private const SKELETON_TEMPLATE_DIRS = ['controller/tree', 'controller/order', 'table/element/tree'];
+
+    /**
      * 递归复制目录
      */
     private function copyDirectory(string $source, string $target, string $moduleName): void
@@ -675,7 +714,12 @@ class Module implements EventSubscriberInterface
         );
 
         foreach ($iterator as $item) {
-            $targetPath = $target . DIRECTORY_SEPARATOR . $iterator->getSubPathName();
+            $relativePath = $iterator->getSubPathName();
+            $relativeDir = $item->isDir() ? $relativePath : dirname($relativePath);
+            if (self::isSkeletonTemplate($relativeDir)) {
+                continue;
+            }
+            $targetPath = $target . DIRECTORY_SEPARATOR . $relativePath;
             
             if ($item->isDir()) {
                 if (!is_dir($targetPath)) {
@@ -688,6 +732,26 @@ class Module implements EventSubscriberInterface
     }
 
     /**
+     * 相对复制源的目录是否落在只作生成素材的模板目录内。
+     * 按尾段比对而非前缀：本地模块从 example/src 复制（controller/tree），
+     * composer 包模块从 example 整目录复制（src/controller/tree），两条路都要跳过。
+     */
+    private static function isSkeletonTemplate(string $relativeDir): bool
+    {
+        $segments = array_values(array_filter(
+            explode(DIRECTORY_SEPARATOR, str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $relativeDir)),
+            static fn(string $segment): bool => $segment !== ''
+        ));
+        foreach (self::SKELETON_TEMPLATE_DIRS as $templateDir) {
+            $template = explode('/', $templateDir);
+            if (array_slice($segments, -count($template)) === $template) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * 复制并处理文件内容
      */
     private function copyAndProcessFile(string $source, string $target, string $moduleName): void
@@ -696,17 +760,9 @@ class Module implements EventSubscriberInterface
         
         // 替换占位符
         $content = str_replace('{MODULE_NAME}', $moduleName, $content);
-        $content = str_replace('{MODULE_CLASS}', $this->toCamelCase($moduleName), $content);
+        $content = str_replace('{MODULE_CLASS}', self::toCamelCase($moduleName), $content);
         
-        file_put_contents($target, $content);
-    }
-
-    /**
-     * 将下划线命名转换为大驼峰命名
-     */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
+        self::writeFile($target, $content);
     }
 
     /**

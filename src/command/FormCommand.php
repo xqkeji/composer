@@ -6,6 +6,7 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use xqkeji\composer\Context;
 use xqkeji\composer\Form;
 
 class FormCommand extends BaseCommand
@@ -165,7 +166,7 @@ EOF
             $tokens[] = $arg;
         }
 
-        $formSnakeName = $this->toSnakeCase($formName);
+        $formSnakeName = Context::toSnakeCase($formName);
         $tabIndex = 0;
         $i = 0;
         $count = count($tokens);
@@ -262,12 +263,4 @@ EOF
     /**
      * 将驼峰命名转换为小写下划线命名
      */
-    private function toSnakeCase(string $string): string
-    {
-        // 先处理连续大写字母（如 XMLParser -> xml_parser）
-        $result = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $string);
-        // 再处理普通驼峰（如 xmlParser -> xml_parser）
-        $result = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $result);
-        return strtolower($result);
-    }
 }

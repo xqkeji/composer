@@ -74,7 +74,7 @@ EOF
         }
         
         // 转换为大驼峰类名
-        $className = $this->toCamelCase($name);
+        $className = Context::toCamelCase($name);
         
         // 创建 model 目录
         $modelPath = $modulePath . DIRECTORY_SEPARATOR . 'model';
@@ -91,7 +91,7 @@ EOF
         
         // 生成模型类内容
         $content = $this->generateModelContent($currentModule, $className);
-        file_put_contents($filePath, $content);
+        Context::writeFile($filePath, $content);
         
         $output->writeln("<info>✓ 模型已创建: $filePath</info>");
         
@@ -103,7 +103,7 @@ EOF
      */
     private function generateModelContent(string $moduleName, string $className): string
     {
-        $namespace = "app\\{$moduleName}\\model";
+        $namespace = "app\\" . Context::moduleNamespace($moduleName) . "\\model";
         
         return <<<PHP
 <?php
@@ -119,11 +119,4 @@ class {$className} extends Model
 PHP;
     }
     
-    /**
-     * 将下划线命名转换为大驼峰命名
-     */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
 }

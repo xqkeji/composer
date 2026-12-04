@@ -1,0 +1,21 @@
+{
+    "name": "xqkeji/xq-app-demo",
+    "description": "基于新齐低代码开发框架的demo模块",
+    "type": "library",
+    "license": "AGPL-3.0-only",
+    "autoload": {
+        "psr-4": {
+            "xqkeji\\app\\demo\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "xqkeji.cn"
+        }
+    ],
+    "extra": [],
+    "require": {
+        "xqkeji/xq-app-admin": "^1.0"
+    },
+    "version": "1.0.0"
+}

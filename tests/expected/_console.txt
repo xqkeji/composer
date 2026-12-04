@@ -1,0 +1,217 @@
+创建 app 目录: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app
+✓ 已更新语言配置（模块名称）: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\lang\zh_cn.php
+✓ 已更新菜单配置（模块名称）: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\menu.php
+✓ 模块 'demo' 已成功创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo
+已生成的目录结构:
+  config
+    acl.php
+    container.php
+    event.php
+    menu.php
+    param.php
+    router.php
+  controller
+    Index.php
+  event
+    .gitkeep
+  form
+    element
+      .gitkeep
+    template
+      .gitkeep
+    validator
+      .gitkeep
+  lang
+    zh_cn.php
+  model
+    .gitkeep
+  table
+    element
+      .gitkeep
+    template
+      .gitkeep
+  view
+    .gitkeep
+✓ 已写入语言配置（覆盖）: demo module user_login => 用户登录
+✓ 控制器已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\controller\UserLogin.php
+✓ 已更新 ACL 配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\acl.php
+↻ 菜单图标: bi bi-person（标题关键词「用户」）
+✓ 已更新菜单配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\menu.php
+✓ 已更新语言配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\lang\zh_cn.php
+✓ 已写入语言配置（去重）: demo module index => Index
+⊘ 未创建控制器文件（使用虚拟控制器），如需实体文件请加 -f/--file
+✓ 已更新 ACL 配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\acl.php
+↻ 菜单图标: bi bi-funnel（名称哈希兜底池）
+✓ 已更新菜单配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\menu.php
+✓ 已更新语言配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\lang\zh_cn.php
+✓ 已写入语言配置（覆盖）: demo module course => 课程
+✓ 控制器已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\controller\Course.php
+✓ 已更新 ACL 配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\acl.php
+↻ 菜单图标: bi bi-person（显式指定）
+✓ 已更新菜单配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\menu.php
+✓ 已更新语言配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\lang\zh_cn.php
+✓ 已写入语言配置（去重）: demo title name => Title
+✓ 已创建表单元素: Title
+✓ 已写入语言配置（去重）: demo status name => Status
+✓ 已创建表单元素: Status
+✓ 已创建表单元素（SelectModel 子类）: SelectDept
+✓ 已写入语言配置（去重）: demo content name => Content
+✓ 已创建表单元素: Content
+非交互模式：最后一个元素不含 submit，默认自动追加 @SubmitReset（不想要请在 -e 末尾自带提交类元素）
+✓ 已在表单末尾追加 @SubmitReset
+✓ 表单已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\form\Article.php
+✓ 已写入语言配置（去重）: demo module article => Article
+✓ 当前已设置为创建表单模式
+✓ 已写入语言配置（去重）: demo id name => Id
+✓ 已创建表格元素: Id
+✓ 已创建表格元素: Title
+✓ 已创建表格元素: Status
+✓ 已写入语言配置（去重）: demo created_at name => CreatedAt
+✓ 已创建表格元素: CreatedAt
+非交互模式：最后一列不含 delete，默认自动追加 @EditDelete（不想要请在 -e 末尾自带删除类列）
+✓ 已在表格末尾追加 @EditDelete
+✓ 已写入语言配置（去重）: demo module article_list => ArticleList
+✓ 表格已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\table\ArticleList.php
+⊘ 未创建控制器实体文件（使用虚拟控制器，acl.php 已定义即生效），如需实体文件请加 -f/--controller-file
+✓ 已更新 ACL 配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\acl.php
+↻ 菜单图标: bi bi-file-earmark-text（控制器词根「article」）
+✓ 已更新菜单配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\menu.php
+✓ 已更新语言配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\lang\zh_cn.php
+▶ 自动创建配套表单 ArticleList（元素：title, status, created_at, submit_reset）
+✓ 在当前模块找到元素: Title
+✓ 在当前模块找到元素: Status
+✓ 已创建表单元素: CreatedAt
+✓ 已写入语言配置（去重）: demo submit_reset name => SubmitReset
+✓ 已创建表单元素: SubmitReset
+✓ 表单已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\form\ArticleList.php
+✓ 当前已设置为创建表单模式
+✓ 当前已设置为创建表格模式
+⚠ 树状表格使用内置默认元素（@Id / ~Name{表} / @Status / ~EditDelete{表}），已忽略命令行传入的元素参数
+✓ 已写入语言配置（去重）: demo module dept => Dept
+✓ 已复制树状元素: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\table\element\EditDeleteDept.php
+✓ 已复制树状元素: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\table\element\FootDept.php
+✓ 已复制树状元素: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\table\element\NameDept.php
+✓ 表格已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\table\Dept.php
+✓ 已创建树状控制器目录: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\controller\dept
+✓ 已复制树状控制器动作类: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\controller\dept\Add.php
+✓ 已复制树状控制器动作类: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\controller\dept\Admin.php
+✓ 已复制树状控制器动作类: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\controller\dept\Move.php
+✓ 已更新 ACL 配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\acl.php
+↻ 菜单图标: bi bi-building（控制器词根「dept」）
+✓ 已更新菜单配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\menu.php
+✓ 已更新语言配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\lang\zh_cn.php
+✓ 已创建树状模型类: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\model\Dept.php
+⚠ 未找到 config/container.php，跳过树集合 demo_dept 初始化（请手动初始化）
+▶ 自动创建配套表单 Dept（元素：name, parent_id, submit_reset）
+✓ 已写入语言配置（去重）: demo name name => Name
+✓ 已创建表单元素: Name
+✓ 已写入语言配置（去重）: demo parent_id name => ParentId
+✓ 已创建表单元素: ParentId
+✓ 在当前模块找到元素: SubmitReset
+✓ 表单已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\form\Dept.php
+✓ 当前已设置为创建表单模式
+✓ 当前已设置为创建表格模式
+✓ 在当前模块找到元素: Id
+✓ 在当前模块找到元素: Title
+✓ 已写入语言配置（去重）: demo ordernum name => Ordernum
+✓ 已创建表格元素: Ordernum
+非交互模式：最后一列不含 delete，默认自动追加 @EditDelete（不想要请在 -e 末尾自带删除类列）
+✓ 已在表格末尾追加 @EditDelete
+✓ 已写入语言配置（去重）: demo module banner => Banner
+✓ 表格已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\table\Banner.php
+⊘ 未创建控制器实体文件（使用虚拟控制器，acl.php 已定义即生效），如需实体文件请加 -f/--controller-file
+✓ 拖动排序表格：已创建按 ordernum 升序的默认列表动作类: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\controller\banner\Admin.php
+✓ 拖动排序表格（-D + ordernum 列）：acl.php 动作与 zh_cn.php 已加入 'b_order'（批量排序）
+✓ 已更新 ACL 配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\acl.php
+↻ 菜单图标: bi bi-megaphone（控制器词根「banner」）
+✓ 已更新菜单配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\config\menu.php
+✓ 已更新语言配置: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\lang\zh_cn.php
+▶ 自动创建配套表单 Banner（元素：title, ordernum, submit_reset）
+✓ 在当前模块找到元素: Title
+✓ 已创建表单元素: Ordernum
+✓ 在当前模块找到元素: SubmitReset
+✓ 表单已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\form\Banner.php
+✓ 当前已设置为创建表单模式
+✓ 当前已设置为创建表格模式
+✓ 当前已设置为创建表单模式
+✓ 表单元素已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\form\element\Remark.php
+  类型: Text
+✓ 当前已设置为创建表格模式
+✓ 表格元素已创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\demo\table\element\Stat.php
+  类型: ListItem
+✓ 已更新语言配置（模块名称）: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\site2\lang\zh_cn.php
+✓ 已更新菜单配置（模块名称）: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\site2\config\menu.php
+✓ 模块 'site2' 已成功创建: C:\Users\wenhao\AppData\Local\Temp\xq-golden\app\site2
+已生成的目录结构:
+  config
+    acl.php
+    container.php
+    event.php
+    menu.php
+    param.php
+    router.php
+  controller
+    Index.php
+  event
+    .gitkeep
+  form
+    element
+      .gitkeep
+    template
+      .gitkeep
+    validator
+      .gitkeep
+  lang
+    zh_cn.php
+  model
+    .gitkeep
+  table
+    element
+      .gitkeep
+    template
+      .gitkeep
+  view
+    .gitkeep
+✓ 模块 'site2' 已完整删除
+✓ 已更新包的 composer.json
+✓ 已更新语言配置（模块名称）: {PKG}\xq-app-demo\src\lang\zh_cn.php
+✓ 已更新菜单配置（模块名称）: {PKG}\xq-app-demo\src\config\menu.php
+✓ 已更新项目的 composer.json，添加了 path repository
+✓ Composer 包模块 'xqkeji/xq-app-demo' 已成功创建: {PKG}\xq-app-demo
+已生成的目录结构:
+  .gitignore
+  LICENSE
+  README.md
+  composer.json
+  src
+    config
+      acl.php
+      container.php
+      event.php
+      menu.php
+      param.php
+      router.php
+    controller
+      Index.php
+    event
+      .gitkeep
+    form
+      element
+        .gitkeep
+      template
+        .gitkeep
+      validator
+        .gitkeep
+    lang
+      zh_cn.php
+    model
+      .gitkeep
+    table
+      element
+        .gitkeep
+      template
+        .gitkeep
+    view
+      .gitkeep
+✓ 已创建 junction: C:\Users\wenhao\AppData\Local\Temp\xq-golden\vendor\xqkeji\xq-app-demo -> C:\Users\wenhao\AppData\Local\Temp\xq-golden-pkg\xq-app-demo
+✓ 已更新 config/composer.php 配置

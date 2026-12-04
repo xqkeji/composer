@@ -149,6 +149,8 @@ class MenuIcon
 
     /**
      * 归一化用户输入的图标：接受 `bi-person` / `bi bi-person` / `person` 三种写法
+     *
+     * @throws \Exception 含引号、尖括号、`=` 等不能出现在 class 属性值里的字符时
      */
     public static function normalize(string $icon): string
     {
@@ -156,12 +158,20 @@ class MenuIcon
         $icon = preg_replace('/\s+/', ' ', $icon);
 
         if (strpos($icon, 'bi ') === 0) {
-            return $icon;
+            $normalized = $icon;
+        } elseif (strpos($icon, 'bi-') === 0) {
+            $normalized = 'bi ' . $icon;
+        } else {
+            $normalized = 'bi bi-' . str_replace(' ', '-', $icon);
         }
-        if (strpos($icon, 'bi-') === 0) {
-            return 'bi ' . $icon;
+
+        // 图标串会原样进 menu.php 再渲染成 class 属性；按「空格分隔的 class 名」放行，
+        // 兼容 `bi bi-person text-danger` 这类附加样式，但拒掉引号/尖括号/等号。
+        if (!preg_match('/^[A-Za-z][A-Za-z0-9_-]*( [A-Za-z][A-Za-z0-9_-]*)*$/', $normalized)) {
+            throw new \Exception("非法的菜单图标名：\"{$icon}\"（只允许字母、数字、下划线与连字符组成的类名，多个用空格分隔，如 bi bi-person）。", 500);
         }
-        return 'bi bi-' . str_replace(' ', '-', $icon);
+
+        return $normalized;
     }
 
     /**

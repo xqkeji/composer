@@ -310,11 +310,7 @@ class Lang
 
     private static function save(string $langFile, array $lang): void
     {
-        file_put_contents($langFile, "<?php\r\nreturn " . self::exportArray($lang) . ';');
+        self::writeFile($langFile, "<?php\r\nreturn " . self::exportArray($lang) . ';');
     }
 
-    private static function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
 }

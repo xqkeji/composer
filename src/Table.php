@@ -106,9 +106,9 @@ class Table
         }
 
         // 转换为大驼峰类名（表格/控制器类名，不含模块前缀）
-        $className = $this->toCamelCase($tableName);
+        $className = self::toCamelCase($tableName);
         // 表名（集合名）= 模块名_控制器名，如 edu_dept、content_category
-        $configName = $this->toSnakeCase($currentModule) . '_' . $this->toSnakeCase($tableName);
+        $configName = self::toSnakeCase($currentModule) . '_' . self::toSnakeCase($tableName);
 
         // 创建 table 目录
         $tablePath = $modulePath . DIRECTORY_SEPARATOR . 'table';
@@ -225,14 +225,14 @@ class Table
             }
             // 普通表格中文名：默认走统一优先级（设置 > 读取 lang > 交互提示），作为控制器显示名；
             // 仅创建表格模式（-N）下只读取已有 lang、不回写，避免改动 zh_cn.php
-            $tableCnLangKey = "{$currentModule} module " . $this->toSnakeCase($tableName);
+            $tableCnLangKey = "{$currentModule} module " . self::toSnakeCase($tableName);
             if ($withController) {
                 $tableCn = Lang::resolve(
                     $this->io,
                     $modulePath,
                     $tableCnLangKey,
                     null,
-                    "请输入表格 '" . $this->toSnakeCase($tableName) . "' 的中文名称（留空使用 '{$className}'）：",
+                    "请输入表格 '" . self::toSnakeCase($tableName) . "' 的中文名称（留空使用 '{$className}'）：",
                     $className
                 );
             } else {
@@ -322,7 +322,7 @@ class Table
     {
         $formElements = [];
         foreach ($tableElements as $el) {
-            if (in_array($this->toSnakeCase($el), self::FORM_EXCLUDED_ELEMENTS, true)) {
+            if (in_array(self::toSnakeCase($el), self::FORM_EXCLUDED_ELEMENTS, true)) {
                 continue;
             }
             $formElements[] = $el;
@@ -396,7 +396,7 @@ class Table
             return;
         }
 
-        $className = $this->toCamelCase($tableName);
+        $className = self::toCamelCase($tableName);
         $tableFile = $modulePath . DIRECTORY_SEPARATOR . 'table' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($tableFile)) {
             $this->io->write("<error>表格不存在: {$tableFile}</error>");
@@ -460,7 +460,7 @@ class Table
             return;
         }
 
-        $className = $this->toCamelCase($tableName);
+        $className = self::toCamelCase($tableName);
         $tableFile = $modulePath . DIRECTORY_SEPARATOR . 'table' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($tableFile)) {
             $this->io->write("<error>表格不存在: {$tableFile}</error>");
@@ -572,7 +572,7 @@ class Table
             return true;
         }
 
-        $className = $this->toCamelCase($tableName);
+        $className = self::toCamelCase($tableName);
         $tableFile = $modulePath . DIRECTORY_SEPARATOR . 'table' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($tableFile)) {
             return false;
@@ -656,7 +656,7 @@ class Table
             return true;
         }
 
-        $className = $this->toCamelCase($tableName);
+        $className = self::toCamelCase($tableName);
         $tableFile = $modulePath . DIRECTORY_SEPARATOR . 'table' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($tableFile)) {
             return false;
@@ -714,7 +714,7 @@ class Table
             $controller = new Controller($this->io, $this->composer);
             $controller->mergeControllerActions(
                 $modulePath,
-                $this->toSnakeCase($tableName),
+                self::toSnakeCase($tableName),
                 array_map(static fn(array $b): string => $b['action'], $forAcl)
             );
         }
@@ -831,7 +831,7 @@ class Table
             if ($asked !== '') {
                 $label = $asked;
             }
-            $prompt = '<question>按钮 \'' . $action . "' 的前端行为类（" . implode(' / ', self::FOOT_BEHAVIORS) . '，留空=无，默认 {$defaultJs}）:</question> ';
+            $prompt = '<question>按钮 \'' . $action . "' 的前端行为类（" . implode(' / ', self::FOOT_BEHAVIORS) . '，留空=无，默认 ' . $defaultJs . "）:</question> ";
             $askedJs = strtolower(trim((string) $this->io->ask($prompt, $defaultJs)));
             if ($askedJs === '') {
                 $js = '';
@@ -926,7 +926,7 @@ class Table
             $props .= "    protected \$pager = [];\n";
         }
 
-        $namespace = "xqkeji\\app\\{$currentModule}\\table\\element";
+        $namespace = "xqkeji\\app\\" . self::moduleNamespace($currentModule) . "\\table\\element";
 
         return <<<PHP
 <?php
@@ -1254,7 +1254,7 @@ PHP;
      */
     private function resolveOrAddTableElement(string $modulePath, string $elementName, string $currentModule): ?string
     {
-        $className = $this->toCamelCase($elementName);
+        $className = self::toCamelCase($elementName);
 
         if ($this->findElementInModule('base', $className) !== null) {
             $this->io->write("<info>✓ 复用 base 模块元素: $className</info>");
@@ -1294,7 +1294,7 @@ PHP;
     private function processElement(string $modulePath, string $elementName, string $currentModule, $input = null, $output = null, bool $writeBack = true): ?string
     {
         // 转换为大驼峰类名
-        $className = $this->toCamelCase($elementName);
+        $className = self::toCamelCase($elementName);
         // 类名同时用作元素文件名、表格 $el 引用与生成类的类名，须为标识符；
         // -e 传入的元素名此前未经校验，含 / 或引号时会穿越目录或破坏生成的 PHP。
         if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $className)) {
@@ -1302,7 +1302,7 @@ PHP;
             return null;
         }
         // 转换为小写下划线格式
-        $configName = $this->toSnakeCase($elementName);
+        $configName = self::toSnakeCase($elementName);
 
         // 1. 先在 base 模块查找
         $baseElementPath = $this->findElementInModule('base', $className);
@@ -1331,9 +1331,9 @@ PHP;
                 $this->io->write("<info>✓ 表格元素已存在: $className</info>");
                 return '~' . $className;
             }
-            $namespace = "xqkeji\\app\\{$currentModule}\\table\\element";
+            $namespace = "xqkeji\\app\\" . self::moduleNamespace($currentModule) . "\\table\\element";
             $content = "<?php\nnamespace {$namespace};\n\nuse xqkeji\\form\\element\\ListSelectModel;\n\nclass {$className} extends ListSelectModel\n{\n}\n";
-            file_put_contents($filePath, $content);
+            self::writeFile($filePath, $content);
             $this->io->write("<info>✓ 已创建表格元素（ListSelectModel 子类，select_ 约定）: $filePath</info>");
             return '~' . $className;
         }
@@ -1431,7 +1431,7 @@ PHP;
 
         $currentModule = $this->context->getCurrentModule();
         $content = $this->generateElementContent($currentModule, $className, $configName, $elementText);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
     }
 
     /**
@@ -1439,7 +1439,7 @@ PHP;
      */
     private function generateElementContent(string $moduleName, string $className, string $configName, string $elementText): string
     {
-        $namespace = "xqkeji\\app\\{$moduleName}\\table\\element";
+        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\table\\element";
         $useListItem = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'ListItem';
         $useModel = 'xqkeji' . '\\' . 'mvc' . '\\' . 'builder' . '\\' . 'Model';
         $escapedText = self::escapePhpString($elementText);
@@ -1460,7 +1460,7 @@ PHP;
         }
 
         $content = $this->generateTableContent($moduleName, $className, $configName, $elementRefs, $isTree, $isDrag, $footRef);
-        file_put_contents($filePath, $content);
+        self::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ 表格已创建: $filePath</info>");
     }
@@ -1470,7 +1470,7 @@ PHP;
      */
     private function generateTableContent(string $moduleName, string $className, string $configName, array $elementRefs, bool $isTree = false, bool $isDrag = false, ?string $footRef = null): string
     {
-        $namespace = "xqkeji\\app\\{$moduleName}\\table";
+        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\table";
 
         // 构建元素列表字符串
         $elementsStr = '';
@@ -1511,7 +1511,7 @@ PHP;
      */
     private function resolveTreeTableCn(string $modulePath, string $currentModule, string $tableName, string $className, bool $writeBack = true): string
     {
-        $langKey = "{$currentModule} module " . $this->toSnakeCase($tableName);
+        $langKey = "{$currentModule} module " . self::toSnakeCase($tableName);
 
         // 仅创建表格模式（-N）：只读取已有 lang、不回写（不改动 zh_cn.php），读不到回退类名
         if (!$writeBack) {
@@ -1524,7 +1524,7 @@ PHP;
             $modulePath,
             $langKey,
             null,
-            "请输入树状表格 '" . $this->toSnakeCase($tableName) . "' 的中文名称（留空使用 '{$className}'）：",
+            "请输入树状表格 '" . self::toSnakeCase($tableName) . "' 的中文名称（留空使用 '{$className}'）：",
             $className
         );
     }
@@ -1590,7 +1590,7 @@ PHP;
                 $this->io->write("<comment>⚠ 树状元素已存在，跳过: {$target}</comment>");
                 continue;
             }
-            file_put_contents($target, $content);
+            self::writeFile($target, $content);
             $this->io->write("<info>✓ 已复制树状元素: {$target}</info>");
         }
     }
@@ -1612,7 +1612,7 @@ PHP;
     private function ensureTreeController(string $modulePath, string $currentModule, string $tableName, string $tableCn, string $menuIcon = ''): void
     {
         // 目录名 / 命名空间段统一使用全小写蛇形（如 test_tree），与框架命名约定一致
-        $dirName = $this->toSnakeCase($tableName);
+        $dirName = self::toSnakeCase($tableName);
         $controllerDir = $modulePath . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . $dirName;
 
         // 插件自身的 example 树状控制器模板目录（与 Table.php 同级的 src 下）
@@ -1655,14 +1655,14 @@ PHP;
                     $this->io->write("<comment>⚠ 树状控制器动作类已存在，跳过: {$target}</comment>");
                     continue;
                 }
-                file_put_contents($target, $content);
+                self::writeFile($target, $content);
                 $this->io->write("<info>✓ 已复制树状控制器动作类: {$target}</info>");
             }
         }
 
         // 补齐控制器配置初始化（acl / menu / lang），与普通 xqkeji:controller 创建保持一致
         // 树表动作集在普通表基础上追加 move（拖拽/移动）与 subnode（子节点懒加载）
-        $configName = $this->toSnakeCase($tableName);
+        $configName = self::toSnakeCase($tableName);
         $controller = new Controller($this->io, $this->composer);
         $controller->initControllerConfig(
             $modulePath,
@@ -1684,7 +1684,7 @@ PHP;
      */
     private function ensureTreeModel(string $modulePath, string $currentModule, string $tableName): void
     {
-        $className = $this->toCamelCase($tableName);
+        $className = self::toCamelCase($tableName);
         $modelDir = $modulePath . DIRECTORY_SEPARATOR . 'model';
         if (!is_dir($modelDir)) {
             mkdir($modelDir, 0755, true);
@@ -1696,9 +1696,9 @@ PHP;
             return;
         }
 
-        $namespace = "xqkeji\\app\\{$currentModule}\\model";
+        $namespace = "xqkeji\\app\\" . self::moduleNamespace($currentModule) . "\\model";
         $content = "<?php\nnamespace {$namespace};\n\nuse xqkeji\\mvc\\model\\Tree;\n\nclass {$className} extends Tree\n{\n}\n";
-        file_put_contents($modelFile, $content);
+        self::writeFile($modelFile, $content);
         $this->io->write("<info>✓ 已创建树状模型类: {$modelFile}</info>");
     }
 
@@ -1718,17 +1718,17 @@ PHP;
      */
     private function ensureNormalController(string $modulePath, string $currentModule, string $tableName, string $tableCn, bool $controllerFile = false, bool $dragWithOrder = false, array $footButtons = [], string $menuIcon = ''): void
     {
-        $className = $this->toCamelCase($tableName);
+        $className = self::toCamelCase($tableName);
         $ctrlPath = $modulePath . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . $className . '.php';
 
         if ($controllerFile) {
             if (!is_file($ctrlPath)) {
-                $namespace = "xqkeji\\app\\{$currentModule}\\controller";
+                $namespace = "xqkeji\\app\\" . self::moduleNamespace($currentModule) . "\\controller";
                 $content = "<?php\nnamespace {$namespace};\n\nuse xqkeji\\mvc\\Controller;\n\nclass {$className} extends Controller\n{\n\n}\n";
                 if (!is_dir(dirname($ctrlPath))) {
                     mkdir(dirname($ctrlPath), 0755, true);
                 }
-                file_put_contents($ctrlPath, $content);
+                self::writeFile($ctrlPath, $content);
                 $this->io->write("<info>✓ 已创建普通表格控制器实体文件: {$ctrlPath}</info>");
             } else {
                 $this->io->write("<comment>⚠ 普通表格控制器实体文件已存在，跳过创建（仅补齐配置初始化）: {$ctrlPath}</comment>");
@@ -1765,7 +1765,7 @@ PHP;
         $controller = new Controller($this->io, $this->composer);
         $controller->initControllerConfig(
             $modulePath,
-            $this->toSnakeCase($tableName),
+            self::toSnakeCase($tableName),
             $actions,
             $tableCn,
             'admin',
@@ -1785,7 +1785,7 @@ PHP;
      */
     private function ensureDragAdminController(string $modulePath, string $currentModule, string $tableName): void
     {
-        $dirName = $this->toSnakeCase($tableName);
+        $dirName = self::toSnakeCase($tableName);
         $ctrlDir = $modulePath . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . $dirName;
         $target = $ctrlDir . DIRECTORY_SEPARATOR . 'Admin.php';
 
@@ -1808,7 +1808,7 @@ PHP;
         }
 
         $content = str_replace(['{MODULE_NAME}', '{CONTROLLER_NAME}'], [$currentModule, $dirName], $content);
-        file_put_contents($target, $content);
+        self::writeFile($target, $content);
         $this->io->write("<info>✓ 拖动排序表格：已创建按 ordernum 升序的默认列表动作类: {$target}</info>");
     }
 
@@ -1906,23 +1906,4 @@ PHP;
         }
     }
 
-    /**
-     * 将下划线命名转换为大驼峰命名
-     */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
-
-    /**
-     * 将驼峰命名转换为小写下划线命名
-     */
-    private function toSnakeCase(string $string): string
-    {
-        // 先处理连续大写字母（如 XMLParser -> xml_parser）
-        $result = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $string);
-        // 再处理普通驼峰（如 xmlParser -> xml_parser）
-        $result = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $result);
-        return strtolower($result);
-    }
 }

@@ -58,7 +58,7 @@ class Context
             'controller' => $this->currentController,
             'mode' => $this->currentMode,
         ], true) . ';';
-        file_put_contents($configFile, $content);
+        self::writeFile($configFile, $content);
     }
 
     /**
@@ -234,7 +234,7 @@ class Context
         $moduleName = $this->normalizeModuleName($moduleName);
 
         // 验证模块名称
-        if (!preg_match('/^[a-z][a-z0-9_]*$/', $moduleName)) {
+        if (!self::isModuleName($moduleName)) {
             $this->io->write('<error>模块名称格式无效</error>');
             return false;
         }
@@ -270,7 +270,7 @@ class Context
         }
 
         // 已是合法模块名则直接返回
-        if (preg_match('/^[a-z][a-z0-9_]*$/', $name)) {
+        if (self::isModuleName($name)) {
             return $name;
         }
 
@@ -319,7 +319,7 @@ class Context
         }
 
         // 转换为大驼峰命名
-        $className = $this->toCamelCase($controllerName);
+        $className = self::toCamelCase($controllerName);
 
         // 获取有效的模块路径（支持本地模块和 composer 模块）
         $modulePath = $this->getValidModulePath();
@@ -345,10 +345,6 @@ class Context
     /**
      * 将下划线命名转换为大驼峰命名
      */
-    private function toCamelCase(string $string): string
-    {
-        return str_replace(' ', '', ucwords(str_replace('_', ' ', $string)));
-    }
 
     /**
      * 显示当前上下文

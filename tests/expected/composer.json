@@ -1,0 +1,12 @@
+{
+    "name": "host/golden",
+    "require": {
+        "xqkeji/xq-app-demo": "*"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "{PKG}/xq-app-demo"
+        }
+    ]
+}

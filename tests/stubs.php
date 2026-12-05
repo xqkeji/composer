@@ -2,7 +2,7 @@
 /**
  * golden 回归用的 Composer 桩：插件在真实宿主里由 Composer 注入这些类，
  * 测试只需要「项目根目录 + 控制台 IO + 目录删除」三件事，故用最小实现。
- * 只给 tests/golden.php 用，不参与打包（宿主装的是 vendor/xqkeji/composer 里的真 Composer）。
+ * 只给 tests/golden.php 与 tests/hooks.php 用，不参与打包（宿主装的是 vendor/xqkeji/composer 里的真 Composer）。
  */
 
 namespace Composer {
@@ -33,6 +33,48 @@ namespace Composer\EventDispatcher {
     interface EventSubscriberInterface
     {
         public static function getSubscribedEvents();
+    }
+}
+
+namespace Composer\Plugin {
+    interface PluginInterface
+    {
+        public function activate(\Composer\Composer $composer, \Composer\IO\IOInterface $io);
+        public function deactivate(\Composer\Composer $composer, \Composer\IO\IOInterface $io);
+        public function uninstall(\Composer\Composer $composer, \Composer\IO\IOInterface $io);
+    }
+
+    interface Capable
+    {
+        public function getCapabilities();
+    }
+
+    class PluginEvents
+    {
+        const COMMAND = 'command';
+    }
+
+    class CommandEvent
+    {
+    }
+}
+
+namespace Composer\Script {
+    class ScriptEvents
+    {
+    }
+}
+
+namespace Composer\Installer {
+    class PackageEvents
+    {
+        const POST_PACKAGE_INSTALL = 'post-package-install';
+        const POST_PACKAGE_UPDATE = 'post-package-update';
+        const POST_PACKAGE_UNINSTALL = 'post-package-uninstall';
+    }
+
+    class PackageEvent
+    {
     }
 }
 

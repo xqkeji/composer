@@ -9,6 +9,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use xqkeji\composer\ConfirmTrait;
 use xqkeji\composer\Context;
 use xqkeji\composer\Lang;
+use xqkeji\composer\Path;
 
 class ActionCommand extends BaseCommand
 {
@@ -79,7 +80,7 @@ EOF
         }
 
         // 将控制器名转换为大驼峰类名
-        $controllerClassName = Context::toCamelCase($currentController);
+        $controllerClassName = Path::toCamelCase($currentController);
 
         // 获取当前模块
         $currentModule = $context->getCurrentModule();
@@ -109,20 +110,20 @@ EOF
         $parts = preg_split('/[_\-]/', $actionName);
         if (count($parts) > 1) {
             $subDir = $parts[0];
-            $className = Context::toCamelCase(implode('_', array_slice($parts, 1)));
+            $className = Path::toCamelCase(implode('_', array_slice($parts, 1)));
         } else {
             $subDir = null;
-            $className = Context::toCamelCase($actionName);
+            $className = Path::toCamelCase($actionName);
         }
 
         // 构建命名空间和文件路径
         if ($subDir !== null) {
-            $namespace = "app\\" . Context::moduleNamespace($currentModule) . "\\controller\\{$controllerClassName}\\{$subDir}";
+            $namespace = "app\\" . Path::moduleNamespace($currentModule) . "\\controller\\{$controllerClassName}\\{$subDir}";
             $actionDir = $modulePath . DIRECTORY_SEPARATOR . 'controller'
                 . DIRECTORY_SEPARATOR . $controllerClassName . DIRECTORY_SEPARATOR . $subDir;
             $baseUseClass = "xqkeji\\mvc\\action\\{$subDir}\\{$className}";
         } else {
-            $namespace = "app\\" . Context::moduleNamespace($currentModule) . "\\controller\\{$controllerClassName}";
+            $namespace = "app\\" . Path::moduleNamespace($currentModule) . "\\controller\\{$controllerClassName}";
             $actionDir = $modulePath . DIRECTORY_SEPARATOR . 'controller'
                 . DIRECTORY_SEPARATOR . $controllerClassName;
             $baseUseClass = "xqkeji\\mvc\\action\\{$className}";
@@ -155,11 +156,11 @@ EOF
             $content = $this->generateCustomAction($namespace, $className);
         }
 
-        Context::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
         $output->writeln("<info>✓ 动作类已创建: $filePath</info>");
 
         // 写入语言配置（中文名称）
-        $controllerName = Context::toSnakeCase($currentController);
+        $controllerName = Path::toSnakeCase($currentController);
         $controllerTitle = Lang::readControllerTitle($modulePath, $currentModule, $controllerName);
         $title = $input->getOption('title');
 

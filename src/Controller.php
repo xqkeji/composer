@@ -7,7 +7,6 @@ use Composer\IO\IOInterface;
 
 class Controller
 {
-    use PathTrait;
 
     /**
      * 默认动作列表（非 guest 入口且未指定动作时使用）
@@ -42,9 +41,9 @@ class Controller
         }
 
         // 转换为小写下划线格式，用于配置文件
-        $configName = self::toSnakeCase($controllerName);
+        $configName = Path::toSnakeCase($controllerName);
         // 大驼峰类名（用于交互提示的默认中文名）
-        $className = self::toCamelCase($controllerName);
+        $className = Path::toCamelCase($controllerName);
 
         // 获取当前模块
         $currentModule = $this->context->getCurrentModule();
@@ -110,7 +109,7 @@ class Controller
             mkdir($controllerPath, 0755, true);
         }
 
-        $className = self::toCamelCase($controllerName);
+        $className = Path::toCamelCase($controllerName);
         $filePath = $controllerPath . DIRECTORY_SEPARATOR . $className . '.php';
 
         if (is_file($filePath)) {
@@ -119,7 +118,7 @@ class Controller
         }
 
         $content = $this->generateControllerContent($className);
-        self::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ 控制器已创建: $filePath</info>");
     }
@@ -130,7 +129,7 @@ class Controller
     private function generateControllerContent(string $className): string
     {
         $currentModule = $this->context->getCurrentModule();
-        $namespace = "app\\" . self::moduleNamespace($currentModule) . "\\controller";
+        $namespace = "app\\" . Path::moduleNamespace($currentModule) . "\\controller";
         
         return <<<PHP
 <?php
@@ -180,7 +179,7 @@ PHP;
         
         // 写回文件
         $content = "<?php\r\nreturn " . $this->exportArray($aclConfig) . ";";
-        self::writeFile($aclFile, $content);
+        Path::writeFile($aclFile, $content);
         
         $this->io->write("<info>✓ 已更新 ACL 配置: $aclFile</info>");
     }
@@ -203,7 +202,7 @@ PHP;
             $menuConfig = [];
         }
         
-        $className = self::toCamelCase($controllerName);
+        $className = Path::toCamelCase($controllerName);
         $subject = $controllerTitle !== '' ? $controllerTitle : $className;
         
         // 菜单项结构：url 为 控制器/动作（模块前缀由框架按模块自动补全）
@@ -256,7 +255,7 @@ PHP;
         
         // 写回文件
         $content = "<?php\r\nreturn " . $this->exportArray($menuConfig) . ";";
-        self::writeFile($menuFile, $content);
+        Path::writeFile($menuFile, $content);
         
         $this->io->write("<info>✓ 已更新菜单配置: $menuFile</info>");
     }
@@ -405,7 +404,7 @@ PHP;
             'admin' => '系统管理',
             'member' => '会员中心',
         ];
-        return $titles[$groupKey] ?? (self::toCamelCase($groupKey) . '管理');
+        return $titles[$groupKey] ?? (Path::toCamelCase($groupKey) . '管理');
     }
 
     /**

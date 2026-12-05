@@ -10,7 +10,6 @@ use Composer\Installer;
 
 class Module implements EventSubscriberInterface
 {
-    use PathTrait;
 
     public static function getSubscribedEvents(): array
     {
@@ -113,7 +112,7 @@ class Module implements EventSubscriberInterface
     private function createLocalModule(string $moduleName, ?string $title = null): void
     {
         // 验证模块名称
-        if (!self::isModuleName($moduleName)) {
+        if (!Path::isModuleName($moduleName)) {
             $this->io->write('<error>模块名称格式无效，只能包含小写字母、数字和下划线，且以字母开头</error>');
             return;
         }
@@ -163,7 +162,7 @@ class Module implements EventSubscriberInterface
         // 解析包名: xqkeji/xq-app-home
         // 两段名字会用作本地目录名、包 composer.json 的 name、PSR-4 键与 config/composer.php 的模块键，
         // 故除段数外还须校验字符集，避免 .. 或分隔符把创建引到目标路径之外。
-        if (!self::isPackageName($packageName)) {
+        if (!Path::isPackageName($packageName)) {
             $this->io->write('<error>包名格式无效，应为 vendor/package（字母或数字开头，可含 . _ -）</error>');
             return;
         }
@@ -186,7 +185,7 @@ class Module implements EventSubscriberInterface
 
         // 模块名即生成类的命名空间段与 config/composer.php 的键，须为合法标识符；
         // 前缀不合规范的包（含已弃用的 xq-com-）在此明确拒绝，避免写出 `namespace xqkeji\app\xq-com-x\` 这类非法 PHP。
-        if (!self::isModuleName($moduleName)) {
+        if (!Path::isModuleName($moduleName)) {
             $this->io->write("<error>无法从包名得出合法模块名：\"{$moduleName}\"（须以小写字母开头，仅含小写字母、数字和下划线；包名应为 xq-app- 或 xq-res- 前缀）</error>");
             return;
         }
@@ -272,8 +271,8 @@ class Module implements EventSubscriberInterface
         $config[$moduleName] = $packageName;
 
         // 写入配置文件
-        $content = "<?php\r\nreturn " . self::exportArray($config) . ";";
-        self::writeFile($configFile, $content);
+        $content = "<?php\r\nreturn " . Path::exportArray($config) . ";";
+        Path::writeFile($configFile, $content);
 
         $this->io->write("<info>✓ 已更新 config/composer.php 配置</info>");
     }
@@ -289,7 +288,7 @@ class Module implements EventSubscriberInterface
     private function updateModuleTitle(string $modulePath, string $moduleName, ?string $title): void
     {
         $key = "{$moduleName} module title";
-        $default = self::toCamelCase($moduleName);
+        $default = Path::toCamelCase($moduleName);
 
         if ($title === null || $title === '') {
             // -t 未设置：试读 lang
@@ -332,7 +331,7 @@ class Module implements EventSubscriberInterface
                         $menuConfig[$entry]['title'] = $displayTitle;
                     }
                 }
-                self::writeFile($menuFile, "<?php\r\nreturn " . self::exportArray($menuConfig) . ";");
+                Path::writeFile($menuFile, "<?php\r\nreturn " . Path::exportArray($menuConfig) . ";");
                 $this->io->write("<info>✓ 已更新菜单配置（模块名称）: $menuFile</info>");
             }
         }
@@ -383,11 +382,11 @@ class Module implements EventSubscriberInterface
         if (!isset($composerJson['autoload']['psr-4'])) {
             $composerJson['autoload']['psr-4'] = [];
         }
-        $composerJson['autoload']['psr-4']["xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\"] = 'src/';
+        $composerJson['autoload']['psr-4']["xqkeji\\app\\" . Path::moduleNamespace($moduleName) . "\\"] = 'src/';
 
         // 保存更新后的 composer.json
         $jsonContent = json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        self::writeFile($composerFile, $jsonContent);
+        Path::writeFile($composerFile, $jsonContent);
 
         $this->io->write("<info>✓ 已更新包的 composer.json</info>");
     }
@@ -509,7 +508,7 @@ class Module implements EventSubscriberInterface
 
         // 保存更新后的 composer.json
         $jsonContent = json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        self::writeFile($composerFile, $jsonContent);
+        Path::writeFile($composerFile, $jsonContent);
 
         $this->io->write("<info>✓ 已更新项目的 composer.json，添加了 path repository</info>");
     }
@@ -521,7 +520,7 @@ class Module implements EventSubscriberInterface
     {
         // {name} 会拼进 vendor/{name} 参与删除，且用作配置键，必须是标识符或 vendor/package；
         // 否则形如 ../../x 的参数会把删除引到项目外。
-        if (!self::isIdentifier($name) && !self::isPackageName($name)) {
+        if (!Path::isIdentifier($name) && !Path::isPackageName($name)) {
             $this->io->write("<error>模块名/包名格式无效：\"$name\"（须为字母开头的标识符或 vendor/package）</error>");
             return;
         }
@@ -605,7 +604,7 @@ class Module implements EventSubscriberInterface
         
         // 保存更新后的 composer.json
         $jsonContent = json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        self::writeFile($composerFile, $jsonContent);
+        Path::writeFile($composerFile, $jsonContent);
     }
 
     /**
@@ -658,8 +657,8 @@ class Module implements EventSubscriberInterface
             unset($config[$moduleName]);
             
             // 写入配置文件
-            $content = "<?php\r\nreturn " . self::exportArray($config) . ";";
-            self::writeFile($configFile, $content);
+            $content = "<?php\r\nreturn " . Path::exportArray($config) . ";";
+            Path::writeFile($configFile, $content);
             
             $this->io->write("<info>✓ 已从 config/composer.php 移除模块: $moduleName</info>");
         }
@@ -760,9 +759,9 @@ class Module implements EventSubscriberInterface
         
         // 替换占位符
         $content = str_replace('{MODULE_NAME}', $moduleName, $content);
-        $content = str_replace('{MODULE_CLASS}', self::toCamelCase($moduleName), $content);
+        $content = str_replace('{MODULE_CLASS}', Path::toCamelCase($moduleName), $content);
         
-        self::writeFile($target, $content);
+        Path::writeFile($target, $content);
     }
 
     /**

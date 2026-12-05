@@ -3,7 +3,6 @@ namespace xqkeji\composer;
 
 class Asset
 {
-    use PathTrait;
 
     /**
      * Asset 允许处理的静态资源扩展名白名单（小写、不含点）。在目录作用域守卫之外再加一层
@@ -47,12 +46,12 @@ class Asset
      */
     private static function segmentsInRoot(string $path) : array
     {
-        $abs=self::withinRoot($path);
+        $abs=Path::withinRoot($path);
         if($abs === null)
         {
             throw new \RuntimeException("Asset 操作被拒绝：路径越出项目根目录 - $path");
         }
-        $root=self::normalizeAbs(self::getRootPath());
+        $root=Path::normalizeAbs(Path::getRootPath());
         $rel=ltrim(substr($abs, strlen($root)), DIRECTORY_SEPARATOR);
         return array_values(array_filter(explode(DIRECTORY_SEPARATOR, $rel), fn($s)=>$s!==''));
     }
@@ -209,11 +208,11 @@ class Asset
             // 的本地目录、旧版 Composer 解压），锚点取 realpath($src)/realpath($dst)，
             // 因此 vendor 下的 junction 不会被误判，只有指向包外的链接会被拦下。
             $fromReal = realpath($from);
-            if ($fromReal === false || !self::pathWithin($fromReal, $srcAnchor)) {
+            if ($fromReal === false || !Path::pathWithin($fromReal, $srcAnchor)) {
                 throw new \RuntimeException("Asset 拷贝被拒绝：$from 指向源目录之外（符号链接）");
             }
             $toReal = realpath($to);
-            if ($toReal !== false && !self::pathWithin($toReal, $dstAnchor)) {
+            if ($toReal !== false && !Path::pathWithin($toReal, $dstAnchor)) {
                 throw new \RuntimeException("Asset 拷贝被拒绝：$to 已存在且指向目标目录之外（符号链接）");
             }
             if (is_link($from)) {

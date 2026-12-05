@@ -3,7 +3,6 @@ namespace xqkeji\composer;
 
 class App
 {
-    use PathTrait;
     /**
      * 校验模块登记项的格式，防止畸形名/包名被写入 config/composer.php 后，
      * 由框架后续当作目录或标识符使用时引发路径穿越或键冲突。
@@ -11,11 +10,11 @@ class App
      */
     private static function assertModule(string $name,string $packageName) : void
     {
-        if(!self::isIdentifier($name))
+        if(!Path::isIdentifier($name))
         {
             throw new \Exception("被安全策略拒绝的模块名：\"$name\"（仅允许字母开头的标识符）。",500);
         }
-        if(!self::isPackageName($packageName))
+        if(!Path::isPackageName($packageName))
         {
             throw new \Exception("被安全策略拒绝的包名：\"$packageName\"（须为 vendor/name 形式）。",500);
         }
@@ -24,7 +23,7 @@ class App
     public static function addModule($name,string $packageName) : void
     {
         self::assertModule((string)$name,$packageName);
-        $configPath=self::getRootConfigPath();
+        $configPath=Path::getRootConfigPath();
 
         $configFile=$configPath.DIRECTORY_SEPARATOR.'composer.php';
         if(is_dir($configPath))
@@ -38,7 +37,7 @@ class App
                 $config=[];
             }
             $config[$name]=$packageName;
-            self::filePutContents($configFile,$config);
+            Path::filePutContents($configFile,$config);
         }
     }
     public static function updateModule($name,string $packageName) : void
@@ -47,7 +46,7 @@ class App
     }
     public static function removeModule($name) : void
     {
-        $configPath=self::getRootConfigPath();
+        $configPath=Path::getRootConfigPath();
         $configFile=$configPath.DIRECTORY_SEPARATOR.'composer.php';
         if(is_file($configFile))
         {
@@ -55,7 +54,7 @@ class App
             if(isset($config[$name]))
             {
                 unset($config[$name]);
-                self::filePutContents($configFile,$config);
+                Path::filePutContents($configFile,$config);
             }
         }
     }

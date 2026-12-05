@@ -17,7 +17,6 @@ use Composer\IO\IOInterface;
  */
 class Lang
 {
-    use PathTrait;
 
     /**
      * 预定义动作的中文名
@@ -69,7 +68,7 @@ class Lang
         if ($action === 'admin') {
             return $subject . '管理';
         }
-        $verb = self::ACTION_TITLES[$action] ?? self::toCamelCase($action);
+        $verb = self::ACTION_TITLES[$action] ?? Path::toCamelCase($action);
         return $verb . $subject;
     }
 
@@ -94,7 +93,7 @@ class Lang
             return;
         }
 
-        $subject = ($controllerTitle !== null && $controllerTitle !== '') ? $controllerTitle : self::toCamelCase($controller);
+        $subject = ($controllerTitle !== null && $controllerTitle !== '') ? $controllerTitle : Path::toCamelCase($controller);
         $prefix = "{$module} {$controller}";
 
         // 控制器菜单项标题（{控制器中文名}管理）自映射到语言文件，与菜单实际显示的标题保持一致
@@ -121,7 +120,7 @@ class Lang
         // 控制器级权限描述
         self::set($lang, "{$module} module {$controller} auth", $controllerTitle
             ? ($controllerTitle . '管理')
-            : (self::toCamelCase($controller) . '管理'));
+            : (Path::toCamelCase($controller) . '管理'));
 
         // 控制器显示名称（{模块} module {控制器} => {控制器中文名}），供框架 lang() 解析控制器名
         // 仅在显式指定或可读取到中文名时写入；空白（未指定且 lang 中无记录）则不写，避免残留驼峰默认名
@@ -310,7 +309,7 @@ class Lang
 
     private static function save(string $langFile, array $lang): void
     {
-        self::writeFile($langFile, "<?php\r\nreturn " . self::exportArray($lang) . ';');
+        Path::writeFile($langFile, "<?php\r\nreturn " . Path::exportArray($lang) . ';');
     }
 
 }

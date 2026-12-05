@@ -3,7 +3,18 @@ namespace xqkeji\composer;
 
 use Composer\Factory;
 
-trait PathTrait{
+/**
+ * 路径与命名工具的唯一实现。
+ *
+ * 原实现是 PathTrait，由各业务类 use 后以 self:: 调用。trait 的方法是在类声明时展平进类里的，
+ * 于是插件自更新的那一次运行会出错：Composer 只把 extra.class 指向的 Plugin.php 以临时类名
+ * Plugin_composer_tmpN eval 出来，`use PathTrait` 展平到的仍是内存里升级前的旧 trait，
+ * 新代码里凡是调用本系列新增方法的地方都成了 undefined method
+ * （1.2.29 在宿主升级时即炸在 Plugin_composer_tmp0::pathWithin()）。
+ * 类是按需 autoload 的，本文件没被加载过时读到的一定是磁盘上的新版，所以工具方法一律写成 Path::xxx()。
+ */
+class Path
+{
     public static function getRootPath() : string
     {
         // 使用 Composer 获取项目根目录
@@ -36,7 +47,7 @@ trait PathTrait{
         {
             throw new \Exception("被安全策略拒绝的配置文件写入（不在项目 config 目录内）：$filename" , 500);
         }
-                self::writeFile($target,"<?php\r\n return ".self::exportArray($data).';');
+        self::writeFile($target,"<?php\r\n return ".self::exportArray($data).';');
     }
 
     /**

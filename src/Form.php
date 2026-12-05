@@ -7,7 +7,6 @@ use Composer\IO\IOInterface;
 
 class Form
 {
-    use PathTrait;
     use ElInsertTrait;
     use ElRemoveTrait;
     use ConfirmTrait;
@@ -52,9 +51,9 @@ class Form
         }
 
         // 转换为大驼峰类名
-        $className = self::toCamelCase($formName);
+        $className = Path::toCamelCase($formName);
         // 转换为小写下划线格式，用于配置文件
-        $configName = self::toSnakeCase($formName);
+        $configName = Path::toSnakeCase($formName);
 
         // 创建 form 目录
         $formPath = $modulePath . DIRECTORY_SEPARATOR . 'form';
@@ -77,7 +76,7 @@ class Form
                     }
                 }
                 $processedTabGroups[] = [
-                    'name' => self::toSnakeCase($tabGroup['name']),
+                    'name' => Path::toSnakeCase($tabGroup['name']),
                     'text' => $tabGroup['text'],
                     'elements' => $tabElements,
                 ];
@@ -224,7 +223,7 @@ class Form
         }
 
         // 默认搜索字段：select_ 前缀元素取掉前缀后的蛇形名 + _id（select_section → section_id），其余用元素名蛇形
-        $defaultFields = self::toSnakeCase($className);
+        $defaultFields = Path::toSnakeCase($className);
         if (strpos($defaultFields, 'select_') === 0) {
             $defaultFields = substr($defaultFields, strlen('select_')) . '_id';
         }
@@ -362,7 +361,7 @@ class Form
             return;
         }
 
-        $className = self::toCamelCase($formName);
+        $className = Path::toCamelCase($formName);
         $formFile = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($formFile)) {
             $this->io->write("<error>表单不存在: {$formFile}</error>");
@@ -426,7 +425,7 @@ class Form
             return;
         }
 
-        $className = self::toCamelCase($formName);
+        $className = Path::toCamelCase($formName);
         $formFile = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . $className . '.php';
         if (!is_file($formFile)) {
             $this->io->write("<error>表单不存在: {$formFile}</error>");
@@ -584,8 +583,8 @@ class Form
      */
     private function resolveOrAddFormElement(string $modulePath, string $elementName, string $currentModule): ?string
     {
-        $className = self::toCamelCase($elementName);
-        $configName = self::toSnakeCase($elementName);
+        $className = Path::toCamelCase($elementName);
+        $configName = Path::toSnakeCase($elementName);
 
         if ($this->findElementInModule('base', $className) !== null) {
             $this->io->write("<info>✓ 复用 base 模块元素: $className</info>");
@@ -636,7 +635,7 @@ class Form
     private function processElement(string $modulePath, string $elementName, string $currentModule, $input = null, $output = null, bool $isSearch = false, ?bool &$freshClass = null): ?string
     {
         // 转换为大驼峰类名
-        $className = self::toCamelCase($elementName);
+        $className = Path::toCamelCase($elementName);
         // 类名同时用作元素文件名、表单 $el 引用与生成类的类名，须为标识符；
         // -e 传入的元素名此前未经校验，含 / 或引号时会穿越目录或破坏生成的 PHP。
         if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $className)) {
@@ -644,7 +643,7 @@ class Form
             return null;
         }
         // 转换为小写下划线格式
-        $configName = self::toSnakeCase($elementName);
+        $configName = Path::toSnakeCase($elementName);
 
         // 1. 先在 base 模块查找
         $baseElementPath = $this->findElementInModule('base', $className);
@@ -703,7 +702,7 @@ class Form
      */
     private function findElementInModule(string $moduleName, string $className): ?string
     {
-        $rootPath = $this->getRootPath();
+        $rootPath = Path::getRootPath();
 
         // 1. 检查 app 目录下的模块
         $localModulePath = $rootPath . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . $moduleName;
@@ -765,7 +764,7 @@ class Form
 
         $currentModule = $this->context->getCurrentModule();
         $content = $this->generateElementContent($currentModule, $className, $configName, $elementText, $isSelect, $isSearch);
-        self::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
         return true;
     }
 
@@ -779,7 +778,7 @@ class Form
      */
     private function generateElementContent(string $moduleName, string $className, string $configName, string $elementText, bool $isSelect = false, bool $isSearch = false): string
     {
-        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form\\element";
+        $namespace = "xqkeji\\app\\" . Path::moduleNamespace($moduleName) . "\\form\\element";
 
         if ($isSelect) {
             $useSelectModel = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'SelectModel';
@@ -789,7 +788,7 @@ class Form
 
         $useText = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'Text';
         $template = $isSearch ? '@search' : '@row';
-        $escapedText = self::escapePhpString($elementText);
+        $escapedText = Path::escapePhpString($elementText);
 
         return "<?php\nnamespace {$namespace};\n\nuse {$useText};\n\nclass {$className} extends Text\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$escapedText}';\n    protected \$attrs = [\n        'required' => 'true',\n        'class' => 'form-control',\n    ];\n    protected \$filters = ['string'];\n    protected \$vt = ['\$required'];\n    protected \$template = '{$template}';\n}\n";
     }
@@ -807,7 +806,7 @@ class Form
         }
 
         $content = $this->generateFormContent($moduleName, $className, $configName, $elementRefs, $isSearchForm);
-        self::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ " . ($isSearchForm ? '搜索表单' : '表单') . "已创建: $filePath</info>");
     }
@@ -825,7 +824,7 @@ class Form
         }
 
         $content = $this->generateTabFormContent($moduleName, $className, $configName, $tabGroups, $globalRefs);
-        self::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ Tab表单已创建: $filePath</info>");
     }
@@ -835,7 +834,7 @@ class Form
      */
     private function generateFormContent(string $moduleName, string $className, string $configName, array $elementRefs, bool $isSearchForm = false): string
     {
-        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form";
+        $namespace = "xqkeji\\app\\" . Path::moduleNamespace($moduleName) . "\\form";
 
         // 构建元素列表字符串（$item 为字符串=纯引用；为 ['ref','name'] 数组=搜索表单数组项）
         $elementsStr = '';
@@ -871,7 +870,7 @@ class Form
      */
     private function generateTabFormContent(string $moduleName, string $className, string $configName, array $tabGroups, array $globalRefs): string
     {
-        $namespace = "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form";
+        $namespace = "xqkeji\\app\\" . Path::moduleNamespace($moduleName) . "\\form";
 
         // 构建Tab结构
         $tabLines = [];

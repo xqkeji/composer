@@ -7,7 +7,6 @@ use Composer\IO\IOInterface;
 
 class Element
 {
-    use PathTrait;
 
     private IOInterface $io;
     private Composer $composer;
@@ -80,8 +79,8 @@ class Element
             return;
         }
 
-        $className = self::toCamelCase($elementName);
-        $configName = self::toSnakeCase($elementName);
+        $className = Path::toCamelCase($elementName);
+        $configName = Path::toSnakeCase($elementName);
 
         // 确定目录和类型列表
         if ($currentMode === 'form') {
@@ -159,7 +158,7 @@ class Element
         $useBaseClass = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . $elementType;
         $namespace = $this->getElementNamespace($currentModule, $currentMode);
         $content = $this->generateElementContent($namespace, $className, $configName, $elementText, $elementType, $useBaseClass, $currentMode, $parsedItems, $parsedDefault, $modelInfo, $parsedFilters, $parsedVt);
-        self::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ {$modeLabel}元素已创建: $filePath</info>");
         $this->io->write("  类型: {$elementType}");
@@ -200,8 +199,8 @@ class Element
             return;
         }
 
-        $className = self::toCamelCase($elementName);
-        $configName = self::toSnakeCase($elementName);
+        $className = Path::toCamelCase($elementName);
+        $configName = Path::toSnakeCase($elementName);
 
         if ($currentMode === 'form') {
             $elementPath = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . 'element';
@@ -270,7 +269,7 @@ class Element
         $useBaseClass = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . $elementType;
         $namespace = $this->getElementNamespace($currentModule, $currentMode);
         $content = $this->generateElementContent($namespace, $className, $configName, $elementText, $elementType, $useBaseClass, $currentMode, $parsedItems, $parsedDefault, $modelInfo, $parsedFilters, $parsedVt);
-        self::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ {$modeLabel}元素已修改: $filePath</info>");
         $this->io->write("  类型: {$elementType}");
@@ -304,7 +303,7 @@ class Element
             return;
         }
 
-        $className = self::toCamelCase($elementName);
+        $className = Path::toCamelCase($elementName);
 
         if ($currentMode === 'form') {
             $elementPath = $modulePath . DIRECTORY_SEPARATOR . 'form' . DIRECTORY_SEPARATOR . 'element';
@@ -352,7 +351,7 @@ class Element
         $namespace = $this->getElementNamespace($currentModule, 'table');
         $useListSelectModel = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'ListSelectModel';
         $content = "<?php\nnamespace {$namespace};\n\nuse {$useListSelectModel};\n\nclass {$className} extends ListSelectModel\n{\n}\n";
-        self::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
 
         $this->io->write("<info>✓ 已创建表格元素（ListSelectModel 子类，select_ 约定）: $filePath</info>");
     }
@@ -399,7 +398,7 @@ class Element
 
         // 指定了类型：先转为大驼峰，再验证是否在列表中
         if ($specifiedType !== null) {
-            $normalizedType = self::toCamelCase($specifiedType);
+            $normalizedType = Path::toCamelCase($specifiedType);
             if (!in_array($normalizedType, $types)) {
                 $this->io->write("<error>无效的类型 '{$specifiedType}'，可选类型：" . implode(', ', $types) . "</error>");
                 return null;
@@ -432,9 +431,9 @@ class Element
     private function getElementNamespace(string $moduleName, string $mode): string
     {
         if ($mode === 'form') {
-            return "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\form\\element";
+            return "xqkeji\\app\\" . Path::moduleNamespace($moduleName) . "\\form\\element";
         }
-        return "xqkeji\\app\\" . self::moduleNamespace($moduleName) . "\\table\\element";
+        return "xqkeji\\app\\" . Path::moduleNamespace($moduleName) . "\\table\\element";
     }
 
     /**
@@ -443,7 +442,7 @@ class Element
     private function generateElementContent(string $namespace, string $className, string $configName, string $elementText, string $baseClass, string $useBaseClass, string $mode, ?array $items = null, ?string $defaultValue = null, ?array $modelInfo = null, ?array $filters = null, ?array $vt = null): string
     {
         // 元素中文名会进入生成类的单引号字面量，须按 PHP 字符串转义
-        $escapedText = self::escapePhpString($elementText);
+        $escapedText = Path::escapePhpString($elementText);
 
         if ($mode === 'form') {
             // 根据类型确定 attrs
@@ -458,7 +457,7 @@ class Element
             // 构建 defaultValue 属性
             $defaultStr = '';
             if ($defaultValue !== null) {
-                $escapedDefault = self::escapePhpString($defaultValue);
+                $escapedDefault = Path::escapePhpString($defaultValue);
                 $defaultStr = "\n    protected \$defaultValue = '{$escapedDefault}';";
             }
 
@@ -524,8 +523,8 @@ class Element
     {
         $lines = [];
         foreach ($items as $value => $text) {
-            $escapedValue = self::escapePhpString((string)$value);
-            $escapedText = self::escapePhpString((string)$text);
+            $escapedValue = Path::escapePhpString((string)$value);
+            $escapedText = Path::escapePhpString((string)$text);
             $lines[] = "        '{$escapedValue}' => '{$escapedText}'";
         }
         $itemsContent = implode(",\n", $lines);
@@ -790,14 +789,14 @@ class Element
 
         $parts = [];
         foreach ($filters as $item) {
-            $escaped = self::escapePhpString($item['name']);
+            $escaped = Path::escapePhpString($item['name']);
             if (empty($item['params'])) {
                 $parts[] = "'{$escaped}'";
                 continue;
             }
             $paramParts = [];
             foreach ($item['params'] as $p) {
-                $paramParts[] = "'" . self::escapePhpString($p) . "'";
+                $paramParts[] = "'" . Path::escapePhpString($p) . "'";
             }
             $parts[] = "'{$escaped}' => [" . implode(', ', $paramParts) . ']';
         }
@@ -816,14 +815,14 @@ class Element
 
         $parts = [];
         foreach ($vt as $rule) {
-            $name = "'" . self::escapePhpString($rule['name']) . "'";
+            $name = "'" . Path::escapePhpString($rule['name']) . "'";
             if (empty($rule['options'])) {
                 $parts[] = $name;
                 continue;
             }
             $optionParts = [];
             foreach ($rule['options'] as $key => $value) {
-                $escapedKey = self::escapePhpString((string)$key);
+                $escapedKey = Path::escapePhpString((string)$key);
                 $escapedValue = $this->vtValueLiteral($value);
                 $optionParts[] = "'{$escapedKey}' => {$escapedValue}";
             }
@@ -846,7 +845,7 @@ class Element
         if ($lower === 'true' || $lower === 'false' || $lower === 'null') {
             return $lower;
         }
-        return "'" . self::escapePhpString($text) . "'";
+        return "'" . Path::escapePhpString($text) . "'";
     }
 
     /**
@@ -888,7 +887,7 @@ class Element
         }
 
         // 转换为大驼峰
-        $modelName = self::toCamelCase($modelName);
+        $modelName = Path::toCamelCase($modelName);
         // 模型名与字段名会原样写进生成的 beforeRender 方法体，须为标识符
         if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $modelName)) {
             $this->io->write('<error>模型名称格式无效（只能包含字母、数字和下划线，且以字母开头），已跳过模型设置</error>');

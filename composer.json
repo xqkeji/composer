@@ -20,6 +20,9 @@
         "class": "xqkeji\\composer\\Plugin"
     },
     "scripts": {
-        "test": "php tests/golden.php"
+        "test": [
+            "php tests/golden.php",
+            "php tests/hooks.php"
+        ]
     }
 }

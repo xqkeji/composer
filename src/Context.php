@@ -7,7 +7,6 @@ use Composer\IO\IOInterface;
 
 class Context
 {
-    use PathTrait;
 
     private IOInterface $io;
     private Composer $composer;
@@ -27,7 +26,7 @@ class Context
      */
     private function loadContext(): void
     {
-        $configFile = self::getRuntimePath() . DIRECTORY_SEPARATOR . 'composer' . DIRECTORY_SEPARATOR . 'context.php';
+        $configFile = Path::getRuntimePath() . DIRECTORY_SEPARATOR . 'composer' . DIRECTORY_SEPARATOR . 'context.php';
         if (is_file($configFile)) {
             $config = include $configFile;
             $this->currentModule = $config['module'] ?? null;
@@ -47,7 +46,7 @@ class Context
             $this->currentMode = null;
         }
 
-        $configPath = self::getRuntimePath() . DIRECTORY_SEPARATOR . 'composer';
+        $configPath = Path::getRuntimePath() . DIRECTORY_SEPARATOR . 'composer';
         if (!is_dir($configPath)) {
             mkdir($configPath, 0755, true);
         }
@@ -58,7 +57,7 @@ class Context
             'controller' => $this->currentController,
             'mode' => $this->currentMode,
         ], true) . ';';
-        self::writeFile($configFile, $content);
+        Path::writeFile($configFile, $content);
     }
 
     /**
@@ -234,7 +233,7 @@ class Context
         $moduleName = $this->normalizeModuleName($moduleName);
 
         // 验证模块名称
-        if (!self::isModuleName($moduleName)) {
+        if (!Path::isModuleName($moduleName)) {
             $this->io->write('<error>模块名称格式无效</error>');
             return false;
         }
@@ -270,7 +269,7 @@ class Context
         }
 
         // 已是合法模块名则直接返回
-        if (self::isModuleName($name)) {
+        if (Path::isModuleName($name)) {
             return $name;
         }
 
@@ -319,7 +318,7 @@ class Context
         }
 
         // 转换为大驼峰命名
-        $className = self::toCamelCase($controllerName);
+        $className = Path::toCamelCase($controllerName);
 
         // 获取有效的模块路径（支持本地模块和 composer 模块）
         $modulePath = $this->getValidModulePath();

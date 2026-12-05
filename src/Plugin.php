@@ -21,7 +21,6 @@ use xqkeji\composer\Module;
 
 class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 {
-    use PathTrait;
     protected $composer;
     protected $io;
     protected static $name=null;
@@ -94,7 +93,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         
         $packageName = $package->getName();
         $vendor=str_contains($packageName,'/') ? substr($packageName,0,strpos($packageName,'/')) : '';
-        $path=self::getVendorPath().DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$packageName);
+        $path=Path::getVendorPath().DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$packageName);
         $name=basename($path);
         $isModule=str_starts_with($name,'xq-app-')||str_starts_with($name,'xq-res-');
         if($isModule)
@@ -262,7 +261,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             return null;
         }
         $relative=implode(DIRECTORY_SEPARATOR, array_slice($parts, 1));
-        $pkgDir=self::getVendorPath().DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $packageName);
+        $pkgDir=Path::getVendorPath().DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $packageName);
         $candidate=$pkgDir.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.$relative.'.php';
         $realPkg=realpath($pkgDir.DIRECTORY_SEPARATOR.'src');
         $realFile=realpath($candidate);
@@ -270,7 +269,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         {
             return null;
         }
-        if(!self::pathWithin($realFile, $realPkg))
+        if(!Path::pathWithin($realFile, $realPkg))
         {
             return null;
         }
@@ -292,24 +291,46 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             return false;
         }
         $roots=[];
-        $vendorXq=realpath(self::getVendorPath().DIRECTORY_SEPARATOR.'xqkeji');
+        $vendorXq=realpath(Path::getVendorPath().DIRECTORY_SEPARATOR.'xqkeji');
         if($vendorXq !== false)
         {
             $roots[]=$vendorXq;
         }
-        $selfSrc=realpath(__DIR__);
+        // 插件自身源码目录：不能用 __DIR__，本文件被 Composer 以临时类名 eval 出来时
+        // （插件自更新那一次运行）__DIR__ 指向的是 Composer 自己的目录，会把官方类一律误拒。
+        $selfSrc=self::ownSrcPath();
         if($selfSrc !== false)
         {
             $roots[]=$selfSrc;
         }
         foreach($roots as $root)
         {
-            if(self::pathWithin($file, $root))
+            if(Path::pathWithin($file, $root))
             {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * 本插件源码目录（同命名空间兄弟类的定义文件所在目录）。
+     * 取不到时回退 __DIR__（正常加载下两者一致；eval 出的临时类里 __DIR__ 不可信）。
+     */
+    private static function ownSrcPath() : string
+    {
+        try
+        {
+            $file=(new \ReflectionClass(Context::class))->getFileName();
+            if(is_string($file))
+            {
+                return (string) realpath(dirname($file));
+            }
+        }
+        catch (\ReflectionException $e)
+        {
+        }
+        return (string) realpath(__DIR__);
     }
 
     public static function processParams(mixed $data) : mixed
@@ -349,7 +370,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
      */
     private static function confineToRoot(string $relative) : string
     {
-        $normalized=self::withinRoot($relative);
+        $normalized=Path::withinRoot($relative);
         if($normalized === null)
         {
             throw new \Exception("被安全策略拒绝的路径参数（越出项目根目录）：{$relative}" , 500);

@@ -4,7 +4,6 @@ use MongoDB\Driver\Manager;
 use MongoDB\Driver\Command;
 class Container
 {
-    use PathTrait;
     public static function random(int $length=24):string
     {
         $text='';
@@ -27,7 +26,7 @@ class Container
     {
         $dirname=basename(getcwd());
         
-        $configPath=self::getRootConfigPath();
+        $configPath=Path::getRootConfigPath();
         $containerFile=$configPath.DIRECTORY_SEPARATOR.'container.php';
         if(is_dir($configPath))
         {
@@ -94,7 +93,7 @@ class Container
                         'key'=>$key,
                     ],
                 ];
-                                self::writeFile($containerFile,"<?php\r\n return ".var_export($config,true).';');
+                                Path::writeFile($containerFile,"<?php\r\n return ".var_export($config,true).';');
             }
             
         }
@@ -102,7 +101,7 @@ class Container
         {
             throw new \Exception("the config directory not exists: \"$configPath\"!" , 404);
         }
-        $root_path=self::getRootPath();
+        $root_path=Path::getRootPath();
         $runtime_path=$root_path.DIRECTORY_SEPARATOR.'runtime';
         $session_path=$runtime_path.DIRECTORY_SEPARATOR.'session';
         $upload_path=$root_path.DIRECTORY_SEPARATOR.'www'.DIRECTORY_SEPARATOR.'upload';

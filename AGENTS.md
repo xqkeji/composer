@@ -32,14 +32,17 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 - **当前上下文**由 `xqkeji:use` 设置并持久化在 `runtime/composer/context.php`（当前模块 / 当前控制器 / 当前模式 form|table）。
   多数生成命令依赖它，**先 `use` 切到目标模块再操作**。
 - `xqkeji:form` 建完自动切到 **表单模式**、`xqkeji:table` 建完自动切到 **表格模式**；`xqkeji:element` 依据“当前模式”决定生成到 `form/element/` 还是 `table/element/`。
+- **改工具方法前要知道的机制：插件自更新的那一次运行是混合状态**。Composer 启动时按旧版把插件类全加载进内存，装完新版只用 `eval` 把 `extra.class` 指向的 `src/Plugin.php` 以临时类名 `Plugin_composer_tmp0` 再解一份（`PluginManager::evalFileWithTmpClassName`）。`use Trait` 在类声明时就展平，所以新 `Plugin.php` 展平到的还是**内存里的旧 trait**，而 `require`/autoload 的兄弟类是新从磁盘读的——同一个类里一半新逻辑、一半旧实现。1.2.29 就是踩了这个坑（`PathTrait` 里新加的 `pathWithin()` 在升级那一次必炸 `Call to undefined method Plugin_composer_tmp0::pathWithin()`）。所以：
+  - 路径/命名工具的唯一实现是 `src/Path.php` 的静态方法，**不用 trait、不用 `self::`**（trait 会展平到旧版；类是按需 autoload 的，读到的是磁盘上的新版）。同类原因：`Plugin::ownSrcPath()` 不用 `__DIR__`（eval 出的临时类里 `__DIR__` 指向 Composer 自己的目录，会把官方类全误拒），改用 `ReflectionClass(Context::class)` 定位插件源码目录。
+  - 由此推论：**升级那一次运行不能用新加的类**（旧 autoload 映射里没有它）。要修宿主的兼容问题，得让旧版插件先跑通（或让用户再跑一次 `composer update`），别指望新版本身纠正当次运行。
 
 ### 命名与引用约定（读懂生成代码的关键）
 
-- 名称大小写自适应：输入 `user` / `user_login` → 类名大驼峰 `User` / `UserLogin`；配置文件里的名字用小写下划线（蛇形）。这套转换只在 `PathTrait::toCamelCase` / `PathTrait::toSnakeCase` 各存一份实现（原先在 9 个类里各有等价副本，改规则要翻九处），`src/` 里按 `self::` 调用、`src/command/` 里按 `Context::` 调用。
-- **名称按形态校验后才可用于路径/类名/配置键**（校验集中在 `PathTrait::isIdentifier` / `PathTrait::isPackageName`，`App::assertModule` 复用）：模块、控制器、表单、表格、模型、`-m` 模型名与交互询问的字段名须为 `[A-Za-z][A-Za-z0-9_]*`；`-e` 元素名在 `Form/Table::processElement` 处校验**转换后的类名**（含 `/`、`..`、引号的输入直接报错，不再写出损坏的类文件；交互循环虽接受 `-`，但转换后类名带 `-` 会被这条拒掉——原先那样会写出非法 PHP）；`xqkeji:action` 动作名额外允许 `_`/`-` 分隔（`b_close`、`change_password`）；`xqkeji:remove` 的参数须是标识符或 `vendor/package`，非法形态（如 `../../x`）不参与 `vendor/` 路径拼接。
-- **模块名即将拼进生成代码的 namespace 时另加一道形态关**（`PathTrait::isModuleName` / `PathTrait::moduleNamespace`，命令侧经 `Context::moduleNamespace`）：命名空间段只接受 `[a-z][a-z0-9_]*`，`edu-old`、`Home` 这类名字在写文件前就抛「模块名 … 无法用作命名空间段」，不再写出 `namespace xqkeji\app\edu-old\form;` 这种无法解析的文件。`src/` 下 16 处 namespace 拼接（`Controller`/`Element`/`Form`/`Module`/`Table`/`ActionCommand`/`ModelCommand`）已全部走这道关；登记侧（`config/composer.php` 的键、`App::assertModule`）仍按 `isIdentifier` 宽松校验，避免打断既有安装的模块映射。
-- **落盘统一走 `PathTrait::writeFile()`**（命令侧 `Context::writeFile()`）：`file_put_contents` 返回 false（文件只读、被编辑器或杀毒占用、目录不存在、磁盘满）即抛「写入失败：{路径}」，不再出现打印「✓ 已生成」而文件没写的假成功。原本已自办 `=== false` 提示的调用点（`Table`/`Form` 的局部改写、`xqkeji:path` 写 `composer.json`）保持原行为。
-- **进入生成代码的自由文本一律转义**：类文件里手写拼接的单引号字面量（元素/表单/表格的中文名、`--foot` 按钮文案、树表模板的 `{中文名称}`/`{中文名}`、`$items` 的键与值、`$defaultValue`）统一过 `PathTrait::escapePhpString()`（先 `\` 再 `'`），带撇号或反斜杠的文案不会再写出语法错误的 PHP；数组类配置（acl/menu/lang/container）走 `exportArray` 的 `var_export`，无需额外转义；树表模板的占位符替换用 `strtr` 不用 `str_replace`（后者会把替换串里的 `\$` 当转义序列，反斜杠文案会丢字符）。转义只影响字符串内容，中文文案原样保留，不加白名单限制。
+- 名称大小写自适应：输入 `user` / `user_login` → 类名大驼峰 `User` / `UserLogin`；配置文件里的名字用小写下划线（蛇形）。这套转换只在 `Path::toCamelCase` / `Path::toSnakeCase` 各存一份实现（原先在 9 个类里各有等价副本，改规则要翻九处），全仓一律 `Path::` 调用（中间的 `PathTrait` 版本已删，原因见上节）。
+- **名称按形态校验后才可用于路径/类名/配置键**（校验集中在 `Path::isIdentifier` / `Path::isPackageName`，`App::assertModule` 复用）：模块、控制器、表单、表格、模型、`-m` 模型名与交互询问的字段名须为 `[A-Za-z][A-Za-z0-9_]*`；`-e` 元素名在 `Form/Table::processElement` 处校验**转换后的类名**（含 `/`、`..`、引号的输入直接报错，不再写出损坏的类文件；交互循环虽接受 `-`，但转换后类名带 `-` 会被这条拒掉——原先那样会写出非法 PHP）；`xqkeji:action` 动作名额外允许 `_`/`-` 分隔（`b_close`、`change_password`）；`xqkeji:remove` 的参数须是标识符或 `vendor/package`，非法形态（如 `../../x`）不参与 `vendor/` 路径拼接。
+- **模块名即将拼进生成代码的 namespace 时另加一道形态关**（`Path::isModuleName` / `Path::moduleNamespace`）：命名空间段只接受 `[a-z][a-z0-9_]*`，`edu-old`、`Home` 这类名字在写文件前就抛「模块名 … 无法用作命名空间段」，不再写出 `namespace xqkeji\app\edu-old\form;` 这种无法解析的文件。`src/` 下 16 处 namespace 拼接（`Controller`/`Element`/`Form`/`Module`/`Table`/`ActionCommand`/`ModelCommand`）已全部走这道关；登记侧（`config/composer.php` 的键、`App::assertModule`）仍按 `isIdentifier` 宽松校验，避免打断既有安装的模块映射。
+- **落盘统一走 `Path::writeFile()`**：`file_put_contents` 返回 false（文件只读、被编辑器或杀毒占用、目录不存在、磁盘满）即抛「写入失败：{路径}」，不再出现打印「✓ 已生成」而文件没写的假成功。原本已自办 `=== false` 提示的调用点（`Table`/`Form` 的局部改写、`xqkeji:path` 写 `composer.json`）保持原行为。
+- **进入生成代码的自由文本一律转义**：类文件里手写拼接的单引号字面量（元素/表单/表格的中文名、`--foot` 按钮文案、树表模板的 `{中文名称}`/`{中文名}`、`$items` 的键与值、`$defaultValue`）统一过 `Path::escapePhpString()`（先 `\` 再 `'`），带撇号或反斜杠的文案不会再写出语法错误的 PHP；数组类配置（acl/menu/lang/container）走 `exportArray` 的 `var_export`，无需额外转义；树表模板的占位符替换用 `strtr` 不用 `str_replace`（后者会把替换串里的 `\$` 当转义序列，反斜杠文案会丢字符）。转义只影响字符串内容，中文文案原样保留，不加白名单限制。
 - `$el` 数组中的元素引用前缀：`@ElementName` = 复用 **base 模块**已有的元素；`~ElementName` = 复用/新建 **当前模块**的元素（`Form`/`Table::processElement` 先查 base 再查当前模块，都查不到才新建）。
 - **`select_` 约定**：元素名转蛇形后以 `select_` 开头（`select_dept` 或 `SelectDept` 均可），自动创建**继承 `xqkeji\form\element\SelectModel` 的空子类**、不询问中文名，表单中以 `~SelectDept` 引用。表格侧对称：`xqkeji:table -e`/`-a`/`xqkeji:element`（表格模式）遇到 `select_` 列时免选类型、不询问中文名，生成**继承 `xqkeji\form\element\ListSelectModel` 的空子类**（无 `$name`/`$text`/`$attrs`，行为由基类提供），表格中以 `~SelectDept` 引用；表格元素类型列表也含 `ListSelectModel`（显式 `-y=ListSelectModel` 同样生成空子类）。
 - 短选项支持 `-x值` / `-x=值` / `--opt=值` 多种写法，由 `src/command/NormalizesShortOptions.php` 统一规范化；`Form/Table/Element` 的 `execute` 还会直接扫描 `$_SERVER['argv']` 做分组（如 form 的 `-b/-g` tab/全局分组、element 的 `-c/-e/-r` 动作），因此这些命令的参数解析不完全走 Symfony。
@@ -263,17 +266,21 @@ path 仓库里**没有 `version` 字段**的本地包，Composer 用 `VersionGue
 - **reference 变化是最后一道杠杆**：夹具 `%TEMP%/xq_crm_probe` 实测 —— vendor 是普通目录时 `composer update tmp/dep` 全程 `Nothing to install, update or remove`；在本地包 `git commit --allow-empty -m sync` 之后再 update，输出 `Upgrading tmp/dep (dev-main af46c18 => dev-main 813fde9): Junctioning from ../pkgDep` 并真的建链。全部阶梯都空转时（例如这个本地包根本不是 git 仓库）报错里的处置顺序：① `composer show {包} -a` 看是不是别的源在供同一个 `dev-<分支>`（日志表现为 `Extracting archive`）② 检查环境变量 `COMPOSER_MIRROR_PATH_REPOS=1`（它对所有 path 源强制复制，日志表现为 `Mirroring from`）③ 已装的是本地包，只是宿主这次想要副本：`--copy` 只改 `options.symlink`，而 composer 对已经链接好的 vendor 目录同样判定“无需改动”，所以**链接→副本这一向本命令不会自动转换**（实测：`--copy` 跑完 `options.symlink=false`、lock 的 `transport-options` 也变 false，vendor 仍是 junction），要副本得手动 `composer reinstall {包}` 或删掉 `vendor/{包}` 再 `composer install`。
 - 验证方式是 `realpath(vendor/{包名})` 与本地绝对路径比较（Windows 上 Composer 建的是 **junction**，PHP `is_link()` 认不出来，但 `realpath` 会跟到源目录；复制出来的普通目录只解析到自身）。**比较前必须 `clearstatcache(true)`**：同一个进程里已经查过这个路径，PHP 的 realpath 缓存会一直返回旧结果 —— 夹具 `%TEMP%/xq_e2e` 就因此出现过“日志已打印 `Junctioning from`、脚本末尾再看 vendor 确实是本地目录，命令却报“仍未链接”并以退出码 1 结束”。vendor-dir 取自 `getConfig()->get('vendor-dir')`（`vendorPath()`），不是硬编码 `vendor`。仍不一致才报错，并打印“当前实际指向哪里”与上面三条处置。
 
-## 回归测试（`tests/golden.php`，无第三方依赖）
+## 回归测试（`tests/golden.php` + `tests/hooks.php`，无第三方依赖）
 
 ```
-composer test                 # 或 php tests/golden.php
+composer test                  # 两套都跑
+php tests/golden.php           # 只比生成产物基线
 php tests/golden.php --update  # 确认差异符合预期后刷新基线
+php tests/hooks.php            # 只跑包事件钩子链路与静态不变量
 ```
 
 - 原理：在 `%TEMP%/xq-golden` 沙箱里**真跑生成器**（`Module::createModule`、`Controller::createController`、`Form::createForm`、`Table::createTable`（普通/树/拖拽）、`Element::createElement`（表单/表格模式）、`Module::removeModule`），把产物每个文件与 `tests/expected/` 下的基线**逐字节**比对；控制台输出归一化后存 `_console.txt` 一起比。宿主真实文件不参与读写，Composer 的类由 `tests/stubs.php` 的最小桩顶上。
 - 沙箱绝对路径比对前替换成 `{SB}`、仓库路径替换成 `{ROOT}`，所以基线跨机器可复用；生成路径本身不含随机值与时间戳（`Container::random` 只在交互式 `postInstall` 用到），因此结果可复现。
 - 快照文件数低于 40 直接判失败，防止桩接错导致「什么都没生成也算通过」。
 - 改了生成逻辑就会红：先看差异是不是你要的变化，认可后再 `--update`。加固类改动（校验、转义、抛错）不该改变合法输入下的产物，可用它当回归门。
+- **`tests/hooks.php` 管的是插件自身的事件链路**（golden 只驱动生成器类，这条链路原先零测试，1.2.29 的 `Plugin_composer_tmp0::pathWithin()` 就是这么发到用户机器上的）：在 `%TEMP%/xq-hooks` 沙箱里跑 `Plugin::execute`（官方类放行、命名空间伪装拒绝、`..` 类名拒绝、`cmd` 形态校验、param 先收根再判作用域）、`App::addModule`/`removeModule`、`AutoLoad::addLoad`/`removeLoad`、`Asset` 的扩展名与删除守卫，逐条断言放行/拒绝文案。
+- 该文件还有两条静态检查：`get_class_methods(Path::class)` 列出的工具方法在 `src/` 里不得出现 `self::`/`static::`/`$this->`/`Context::` 形式的调用点（文件自己声明的同名方法除外，如 `Controller::exportArray`）；引用 `Path::` 的文件必须能解析到 `xqkeji\composer\Path`（命名空间即它，或有 `use`）。**新增工具方法只往 `Path` 加**，别再造 trait/`self::` 入口。
 
 ## 常见工作流示例
 

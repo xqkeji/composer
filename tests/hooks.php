@@ -1,0 +1,191 @@
+<?php
+/**
+ * 包事件钩子路径的回归（无第三方依赖，直接 php tests/hooks.php 跑）
+ *
+ * golden.php 驱动的是生成器类，插件自己的事件链路（Plugin::execute / App / AutoLoad / Asset）
+ * 原先一处测试都没有，于是 1.2.29 把「宿主升级那一次运行里 trait 还驻留在旧版」的
+ * Call to undefined method Plugin_composer_tmp0::pathWithin() 直接发到了用户机器上。
+ * 本文件把这条链路当黑盒跑一遍，并静态守住「工具方法只能写成 Path::」这条不变量。
+ *
+ *   php tests/hooks.php     全部通过退出码 0，任一失败退出码 1
+ */
+
+$root = dirname(__DIR__);
+$srcDir = $root . '/src';
+require $root . '/tests/stubs.php';
+
+$sb = str_replace('\\', '/', sys_get_temp_dir()) . '/xq-hooks';
+if (is_dir($sb)) { xh_rrmdir($sb); }
+@mkdir($sb . '/config', 0777, true);
+@mkdir($sb . '/vendor/xqkeji/xq-app-demo/src', 0777, true);
+@mkdir($sb . '/vendor/evil/spoof/src', 0777, true);
+file_put_contents($sb . '/composer.json', json_encode(['name' => 'host/hooks', 'require' => new stdClass()], JSON_PRETTY_PRINT) . "\n");
+file_put_contents($sb . '/config/composer.php', "<?php\r\nreturn [];");
+file_put_contents($sb . '/config/loader.php', "<?php\r\nreturn [];");
+// 正在安装的包自带的钩子类（autoload 尚未刷新，走 packageClassFile 包含）
+file_put_contents($sb . '/vendor/xqkeji/xq-app-demo/src/Hook.php',
+    "<?php\r\nnamespace xqkeji\\app\\demo;\r\nclass Hook\r\n{\r\n    public static function run()\r\n    {\r\n    }\r\n}\r\n");
+// 命名空间伪装：声明 xqkeji\ 前缀但代码落在 vendor/evil 下
+file_put_contents($sb . '/vendor/evil/spoof/src/Spoof.php',
+    "<?php\r\nnamespace xqkeji\\spoof;\r\nclass Spoof\r\n{\r\n    public static function run()\r\n    {\r\n    }\r\n}\r\n");
+\Composer\Factory::$composerFile = $sb . '/composer.json';
+
+spl_autoload_register(function ($class) use ($srcDir) {
+    if (strpos($class, 'xqkeji\\composer\\') === 0) {
+        $f = $srcDir . '/' . str_replace('\\', '/', substr($class, strlen('xqkeji\\composer\\'))) . '.php';
+        if (is_file($f)) { require $f; }
+    }
+});
+
+require $sb . '/vendor/evil/spoof/src/Spoof.php';
+
+use xqkeji\composer\App;
+use xqkeji\composer\Asset;
+use xqkeji\composer\AutoLoad;
+use xqkeji\composer\Path;
+use xqkeji\composer\Plugin;
+
+$pass = 0;
+$fail = [];
+
+/**
+ * $want 为 null 表示不应抛错；否则为异常 message 必须包含的子串（不允许用「任意异常」蒙混）。
+ * \Error（undefined method/class 之类）一律算失败——那正是发出去的 1.2.29 的形态。
+ */
+$check = function (string $label, ?string $want, callable $fn) use (&$pass, &$fail, $srcDir) {
+    try {
+        $fn();
+        if ($want === null) { $pass++; echo "  ✓ {$label}\n"; return; }
+        $fail[] = "{$label}（期望异常「{$want}」，实际没抛）";
+        echo "  ✗ {$label}：期望异常「{$want}」，实际没抛\n";
+    } catch (\Error $e) {
+        $fail[] = "{$label}（" . get_class($e) . ': ' . $e->getMessage() . ' @ ' . xh_short($e->getFile(), $srcDir) . ':' . $e->getLine() . '）';
+        echo '  ✗ ' . $label . '：' . get_class($e) . ': ' . $e->getMessage()
+            . ' @ ' . xh_short($e->getFile(), $srcDir) . ':' . $e->getLine() . "\n";
+    } catch (\Throwable $e) {
+        if ($want !== null && strpos($e->getMessage(), $want) !== false) { $pass++; echo "  ✓ {$label}\n"; return; }
+        $fail[] = "{$label}（" . ($want === null ? '不应抛错，实际抛了' : "期望「{$want}」")
+            . '，实际 ' . get_class($e) . ': ' . $e->getMessage() . '）';
+        echo '  ✗ ' . $label . ($want === null ? '：不应抛错' : "：期望「{$want}」")
+            . '，实际 ' . get_class($e) . ': ' . $e->getMessage() . "\n";
+    }
+};
+
+echo "包事件链路（宿主升级那一次运行也会走到这里）\n";
+
+// Plugin::execute —— extra 里 cmd 的四种结局
+$hook = function (array $cmd, ?array $param = null) {
+    return function () use ($cmd, $param) {
+        $entry = ['cmd' => $cmd];
+        if ($param !== null) { $entry['param'] = $param; }
+        Plugin::execute(['post-package-install' => [$entry]], 'post-package-install', 'xqkeji/xq-app-demo');
+    };
+};
+$check('官方类 Asset::assertAssetScope 放行并执行', null, $hook(['xqkeji\\composer\\Asset', 'assertAssetScope'], ['www/asset/logo.png']));
+$check('cmd 不是 [类, 方法] 形态', '非法的钩子定义', $hook(['xqkeji\\composer\\Asset']));
+$check('命名空间伪装、文件在 vendor/evil 下的类', '被安全策略拒绝的钩子调用', $hook(['xqkeji\\spoof\\Spoof', 'run']));
+$check('正在安装包内的类（autoload 未刷新，按包目录包含）', null, $hook(['xqkeji\\app\\demo\\Hook', 'run']));
+$check('类名里带 .. 的包内类', '被安全策略拒绝的钩子调用', $hook(['xqkeji\\app\\demo\\..\\..\\..\\evil\\Bad', 'run']));
+$check('param 先收进项目根，再按 Asset 作用域判定', 'Asset 操作被拒绝', $hook(['xqkeji\\composer\\Asset', 'assertAssetScope'], ['config/app.php']));
+
+// 参数落点约束
+$check('processParams 拒掉越出项目根的参数', '越出项目根目录', function () { Plugin::processParams(['file' => '../../etc/passwd']); });
+
+// 模块登记与自动加载登记
+$check('App::addModule 写 config/composer.php', null, function () { App::addModule('demo', 'xqkeji/xq-app-demo'); });
+$check('登记内容确实是 模块 => 包名', null, function () use ($sb) {
+    $config = include $sb . '/config/composer.php';
+    if (($config['demo'] ?? null) !== 'xqkeji/xq-app-demo') { throw new \Exception('config/composer.php 里没有 demo => xqkeji/xq-app-demo，实际 ' . var_export($config, true)); }
+});
+$check('App::addModule 拒绝非法模块名', '被安全策略拒绝的模块名', function () { App::addModule('../../x', 'xqkeji/xq-app-demo'); });
+$check('App::addModule 拒绝非法包名', '被安全策略拒绝的包名', function () { App::addModule('demo', 'evil-name'); });
+$check('App::removeModule 清掉登记', null, function () use ($sb) {
+    App::removeModule('demo');
+    $config = include $sb . '/config/composer.php';
+    if (isset($config['demo'])) { throw new \Exception('removeModule 之后 demo 仍在 config/composer.php 里'); }
+});
+$check('AutoLoad::addLoad 写 config/loader.php', null, function () {
+    AutoLoad::addLoad('xqkeji/xq-app-demo', ['psr-4' => ['xqkeji\\app\\demo\\' => 'src/']]);
+});
+$check('AutoLoad::removeLoad 收回登记', null, function () use ($sb) {
+    AutoLoad::removeLoad('xqkeji/xq-app-demo', ['psr-4' => ['xqkeji\\app\\demo\\' => 'src/']]);
+    $loader = include $sb . '/config/loader.php';
+    if (in_array('xqkeji/xq-app-demo', $loader, true)) { throw new \Exception('removeLoad 之后 loader.php 仍登记着该包'); }
+});
+
+// Asset 侧守卫
+$check('Asset::assertAllowedFile 拒绝 .php', '不允许的文件类型', function () { Asset::assertAllowedFile('www/asset/shell.php'); });
+$check('Asset::assertDeleteScope 不清空目录本身', '不能整体清空', function () { Asset::assertDeleteScope('www/asset'); });
+
+echo "\n静态不变量（工具方法只能经由 Path:: 调用）\n";
+
+// Path 的方法名全部来自活的类，新增方法不必改本测试
+$helpers = get_class_methods(Path::class);
+$offenders = [];
+foreach (xh_iterate($srcDir) as $file) {
+    if (strpos($file, '/example/') !== false || basename($file) === 'Path.php') { continue; }
+    $text = file_get_contents($file);
+    $declared = [];
+    foreach ($helpers as $h) {
+        if (preg_match('/function\s+' . preg_quote($h, '/') . '\s*\(/', $text)) { $declared[] = $h; }
+        foreach (['self::' . $h, 'static::' . $h, '$this->' . $h, 'Context::' . $h, 'PathTrait::' . $h] as $bad) {
+            if (strpos($text, $bad) !== false && !in_array($h, $declared, true)) {
+                $offenders[] = xh_short($file, $srcDir) . ' 里的 ' . $bad . '()';
+            }
+        }
+    }
+}
+foreach ($offenders as $o) { $fail[] = $o . '（应写成 Path::）'; echo '  ✗ ' . $o . "（应写成 Path::）\n"; }
+if ($offenders === []) { $pass++; echo "  ✓ 全仓 " . count($helpers) . " 个工具方法无一经由 trait/self 调用\n"; }
+
+// 引用 Path:: 的文件必须解析到 xqkeji\composer\Path（命名空间或 import）
+$unresolved = [];
+foreach (xh_iterate($srcDir) as $file) {
+    if (strpos($file, '/example/') !== false) { continue; }
+    $text = file_get_contents($file);
+    if (strpos($text, 'Path::') === false) { continue; }
+    $ns = null;
+    if (preg_match('/^namespace\s+([^;]+);/m', $text, $m)) { $ns = trim($m[1]); }
+    $ok = $ns === 'xqkeji\\composer' || strpos($text, 'use xqkeji\\composer\\Path;') !== false;
+    if (!$ok) { $unresolved[] = xh_short($file, $srcDir) . '（namespace ' . ($ns ?? '全局') . '，未 import Path）'; }
+}
+foreach ($unresolved as $u) { $fail[] = $u; echo '  ✗ ' . $u . "\n"; }
+if ($unresolved === []) { $pass++; echo "  ✓ 每个 Path:: 调用点都解析到 xqkeji\\composer\\Path\n"; }
+
+xh_rrmdir($sb);
+
+echo "\n";
+if ($fail === []) {
+    echo "hooks 通过：{$pass} 项\n";
+    exit(0);
+}
+echo 'hooks 失败：' . count($fail) . " 项（另有 {$pass} 项通过）\n";
+foreach ($fail as $f) { echo "  ✗ {$f}\n"; }
+exit(1);
+
+// ---------------- 辅助 ----------------
+function xh_iterate(string $dir): array
+{
+    $out = [];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+    foreach ($it as $f) {
+        if (substr($f->getPathname(), -4) === '.php') { $out[] = str_replace('\\', '/', $f->getPathname()); }
+    }
+    sort($out);
+    return $out;
+}
+
+function xh_short(string $file, string $root): string
+{
+    return str_replace([str_replace('\\', '/', $root) . '/src/', '\\'], ['', '/'], str_replace('\\', '/', $file));
+}
+
+function xh_rrmdir(string $dir): void
+{
+    foreach (scandir($dir) ?: [] as $e) {
+        if ($e === '.' || $e === '..') { continue; }
+        $p = $dir . '/' . $e;
+        is_dir($p) && !is_link($p) ? xh_rrmdir($p) : @unlink($p);
+    }
+    @rmdir($dir);
+}

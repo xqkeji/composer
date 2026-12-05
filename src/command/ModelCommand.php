@@ -6,6 +6,7 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use xqkeji\composer\Context;
+use xqkeji\composer\Path;
 use Composer\Factory;
 
 class ModelCommand extends BaseCommand
@@ -74,7 +75,7 @@ EOF
         }
         
         // 转换为大驼峰类名
-        $className = Context::toCamelCase($name);
+        $className = Path::toCamelCase($name);
         
         // 创建 model 目录
         $modelPath = $modulePath . DIRECTORY_SEPARATOR . 'model';
@@ -91,7 +92,7 @@ EOF
         
         // 生成模型类内容
         $content = $this->generateModelContent($currentModule, $className);
-        Context::writeFile($filePath, $content);
+        Path::writeFile($filePath, $content);
         
         $output->writeln("<info>✓ 模型已创建: $filePath</info>");
         
@@ -103,7 +104,7 @@ EOF
      */
     private function generateModelContent(string $moduleName, string $className): string
     {
-        $namespace = "app\\" . Context::moduleNamespace($moduleName) . "\\model";
+        $namespace = "app\\" . Path::moduleNamespace($moduleName) . "\\model";
         
         return <<<PHP
 <?php

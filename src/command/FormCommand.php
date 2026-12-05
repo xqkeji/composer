@@ -6,8 +6,8 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use xqkeji\composer\Context;
 use xqkeji\composer\Form;
+use xqkeji\composer\Path;
 
 class FormCommand extends BaseCommand
 {
@@ -166,7 +166,7 @@ EOF
             $tokens[] = $arg;
         }
 
-        $formSnakeName = Context::toSnakeCase($formName);
+        $formSnakeName = Path::toSnakeCase($formName);
         $tabIndex = 0;
         $i = 0;
         $count = count($tokens);

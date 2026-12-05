@@ -3,10 +3,9 @@ namespace xqkeji\composer;
 
 class AutoLoad
 {
-    use PathTrait;
     public static function addLoad(string $packageName,array $autoload)
     {
-        $configPath=self::getRootConfigPath();
+        $configPath=Path::getRootConfigPath();
         $configFile=$configPath.DIRECTORY_SEPARATOR.'loader.php';
         if(is_dir($configPath))
         {
@@ -32,7 +31,7 @@ class AutoLoad
     }
     public static function removeLoad(string $packageName,array $autoload)
     {
-        $configPath=self::getRootConfigPath();
+        $configPath=Path::getRootConfigPath();
         $configFile=$configPath.DIRECTORY_SEPARATOR.'loader.php';
         if(is_dir($configPath))
         {
@@ -52,7 +51,7 @@ class AutoLoad
     }
     public static function updateLoad(string $packageName,array $autoload)
     {
-        $configPath=self::getRootConfigPath();
+        $configPath=Path::getRootConfigPath();
         $configFile=$configPath.DIRECTORY_SEPARATOR.'loader.php';
         if(is_dir($configPath))
         {
@@ -192,7 +191,7 @@ class AutoLoad
             }
         }
         $data[$type]=$psrData;
-        self::filePutContents($configFile,$data);
+        Path::filePutContents($configFile,$data);
     }
 
     private static function processRemove(string $configFile,array $data,array $autoload,string $type,string $packageName) : void
@@ -233,7 +232,7 @@ class AutoLoad
             }
         }
         $data[$type]=$psrData;
-        self::filePutContents($configFile,$data);
+        Path::filePutContents($configFile,$data);
     }
 
     /**
@@ -278,7 +277,7 @@ class AutoLoad
                 }
             }
             $data[$type]=$psrData;
-            self::filePutContents($configFile,$data);
+            Path::filePutContents($configFile,$data);
         }
     }
 

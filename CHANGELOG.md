@@ -3,6 +3,17 @@
 按版本记录本项目的变更，新版本在上。
 段落由 `bin/release.sh` 在打标签时按提交记录自动生成，需要补充说明可以直接改这个文件。
 
+## 1.2.31 - 2026-12-12
+
+### 新增
+
+- 新增发布脚本 bin/release.sh 与 .githooks/reference-transaction：打标签自动更新 CHANGELOG (`5ed64d7`)
+- 新增 xqkeji 命令索引，composer xqkeji 与 -h 一屏列出全部生成命令的作用 (`9179a9c`)
+
+### 文档
+
+- 重建 CHANGELOG（按全部历史标签） (`21d5796`)
+
 ## 1.2.30 - 2026-12-05
 
 ### 修复

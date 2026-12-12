@@ -26,7 +26,7 @@ class DocCommand extends BaseCommand
     {
         $this->setName('xqkeji:doc')
             ->setAliases(['xq:doc'])
-            ->setDescription('导出全部 xqkeji:* 命令清单为 docs/commands.json 与 docs/commands.md（供 AI/文档快速读懂，改命令后重跑刷新）')
+            ->setDescription('导出命令清单到 docs/commands.{json,md}')
             ->addOption('output-dir', 'o', InputOption::VALUE_OPTIONAL, '输出目录（默认为插件仓库根下的 docs/）')
             ->setHelp(<<<'EOF'
 反射导出全部 xqkeji:* 命令的定义为 docs/commands.json + docs/commands.md

@@ -1,8 +1,19 @@
 {
     "generatedBy": "xqkeji:doc",
     "sourceOfTruth": "各命令 configure() 的运行时反射",
-    "commandCount": 11,
+    "commandCount": 12,
     "commands": [
+        {
+            "name": "xqkeji",
+            "aliases": [
+                "xq"
+            ],
+            "description": "列出全部 xqkeji:* 生成命令（简版帮助）",
+            "source": "src/command/IndexCommand.php",
+            "arguments": [],
+            "options": [],
+            "help": "生成命令（xqkeji:* 与 xq:* 等价；composer xqkeji:xxx -h 看参数与示例）\n\n  xqkeji:module      创建模块\n  xqkeji:controller  创建控制器\n  xqkeji:use         切换当前模块、控制器或模式\n  xqkeji:action      创建动作类\n  xqkeji:remove      删除 composer 模块\n  xqkeji:model       创建模型类\n  xqkeji:form        创建表单类\n  xqkeji:table       创建表格类\n  xqkeji:element     创建、修改或删除表单/表格元素\n  xqkeji:path        将 composer 包注册为本地路径包（path 仓库 + symlink）\n  xqkeji:doc         导出命令清单到 docs/commands.{json,md}\n\n完整参数表见 docs/commands.md（由 composer xqkeji:doc 从命令定义反射生成）"
+        },
         {
             "name": "xqkeji:module",
             "aliases": [
@@ -579,7 +590,7 @@
             "aliases": [
                 "xq:doc"
             ],
-            "description": "导出全部 xqkeji:* 命令清单为 docs/commands.json 与 docs/commands.md（供 AI/文档快速读懂，改命令后重跑刷新）",
+            "description": "导出命令清单到 docs/commands.{json,md}",
             "source": "src/command/DocCommand.php",
             "arguments": [],
             "options": [

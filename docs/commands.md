@@ -1,12 +1,13 @@
 # xqkeji 生成器命令清单
 
 > 本文件由 `composer xqkeji:doc` 从各命令 configure() 反射自动生成，请勿手工编辑；改命令后重跑刷新。
-> 共 11 个命令。机器可读版见同目录 `commands.json`。
+> 共 12 个命令。机器可读版见同目录 `commands.json`。
 
 ## 命令一览
 
 | 命令 | 短别名 | 说明 | 源文件 |
 | --- | --- | --- | --- |
+| `xqkeji` | `xq` | 列出全部 xqkeji:* 生成命令（简版帮助） | src/command/IndexCommand.php |
 | `xqkeji:module` | `xq:module` | 创建模块 | src/command/ModuleCommand.php |
 | `xqkeji:controller` | `xq:controller` | 创建控制器 | src/command/ControllerCommand.php |
 | `xqkeji:use` | `xq:use` | 切换当前模块、控制器或模式 | src/command/UseCommand.php |
@@ -17,7 +18,34 @@
 | `xqkeji:table` | `xq:table` | 创建表格类 | src/command/TableCommand.php |
 | `xqkeji:element` | `xq:element` | 创建、修改或删除表单/表格元素 | src/command/ElementCommand.php |
 | `xqkeji:path` | `xq:path` | 将 composer 包注册为本地路径包（path 仓库 + symlink） | src/command/PathCommand.php |
-| `xqkeji:doc` | `xq:doc` | 导出全部 xqkeji:* 命令清单为 docs/commands.json 与 docs/commands.md（供 AI/文档快速读懂，改命令后重跑刷新） | src/command/DocCommand.php |
+| `xqkeji:doc` | `xq:doc` | 导出命令清单到 docs/commands.{json,md} | src/command/DocCommand.php |
+
+## xqkeji
+
+列出全部 xqkeji:* 生成命令（简版帮助）
+
+- 源文件：`src/command/IndexCommand.php`
+- 短别名：`xq`
+
+### 帮助 / 示例
+
+```
+生成命令（xqkeji:* 与 xq:* 等价；composer xqkeji:xxx -h 看参数与示例）
+
+  xqkeji:module      创建模块
+  xqkeji:controller  创建控制器
+  xqkeji:use         切换当前模块、控制器或模式
+  xqkeji:action      创建动作类
+  xqkeji:remove      删除 composer 模块
+  xqkeji:model       创建模型类
+  xqkeji:form        创建表单类
+  xqkeji:table       创建表格类
+  xqkeji:element     创建、修改或删除表单/表格元素
+  xqkeji:path        将 composer 包注册为本地路径包（path 仓库 + symlink）
+  xqkeji:doc         导出命令清单到 docs/commands.{json,md}
+
+完整参数表见 docs/commands.md（由 composer xqkeji:doc 从命令定义反射生成）
+```
 
 ## xqkeji:module
 
@@ -529,7 +557,7 @@
 
 ## xqkeji:doc
 
-导出全部 xqkeji:* 命令清单为 docs/commands.json 与 docs/commands.md（供 AI/文档快速读懂，改命令后重跑刷新）
+导出命令清单到 docs/commands.{json,md}
 
 - 源文件：`src/command/DocCommand.php`
 - 短别名：`xq:doc`

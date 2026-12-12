@@ -49,12 +49,30 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 
 ### 命令短别名 `xq:`（与 `xqkeji:` 完全等价）
 
-- 11 个命令都在 `configure()` 里挂了 `->setAliases(['xq:xxx'])`（`src/command/*.php` 的 `setName` 下一行），走 Symfony 原生别名机制：`Application::find('xq:form')` 解析回 canonical 名，执行时 `$this->getName()` **仍返回 `xqkeji:form`**，所以按名字判断的逻辑一律不受调用写法影响。`CommandProvider` 的注册链路不用改（别名随命令实例走）。
-- **新增按 argv 定位命令 token 的代码时，匹配串必须是「canonical 名 + 全部别名」，不能只认 `$this->getName()`**：别名写法 `xq:form` 里**不包含** `xqkeji:form` 这个子串，只按 canonical 名匹配会永远匹配不上。统一用 `NormalizesShortOptions::commandTokenNames()`（`array_merge([getName()], getAliases())`，11 个命令都 use 这个 trait），两个扫描点是 `src/command/FormCommand.php:150`、`src/command/ElementCommand.php:138`。写成单一字面量或只认 canonical 名时，`xq:` 调用会让 `$foundCommand` 永远为假 → Tab/全局分组解析、element 的 `-c/-e/-r` 动作解析**静默降级**（不报错，只丢功能：实测 `tab=[]`、`global=[]`，而正确写法实测拿到完整分组），属于最难发现的那类 bug。
+- 11 个生成命令都在 `configure()` 里挂了 `->setAliases(['xq:xxx'])`（`src/command/*.php` 的 `setName` 下一行），走 Symfony 原生别名机制：`Application::find('xq:form')` 解析回 canonical 名，执行时 `$this->getName()` **仍返回 `xqkeji:form`**，所以按名字判断的逻辑一律不受调用写法影响。`CommandProvider` 的注册链路不用改（别名随命令实例走）。
+- **新增按 argv 定位命令 token 的代码时，匹配串必须是「canonical 名 + 全部别名」，不能只认 `$this->getName()`**：别名写法 `xq:form` 里**不包含** `xqkeji:form` 这个子串，只按 canonical 名匹配会永远匹配不上。统一用 `NormalizesShortOptions::commandTokenNames()`（`array_merge([getName()], getAliases())`，11 个生成命令都 use 这个 trait；`xqkeji` 索引命令不接选项，故不 use），两个扫描点是 `src/command/FormCommand.php:150`、`src/command/ElementCommand.php:138`。写成单一字面量或只认 canonical 名时，`xq:` 调用会让 `$foundCommand` 永远为假 → Tab/全局分组解析、element 的 `-c/-e/-r` 动作解析**静默降级**（不报错，只丢功能：实测 `tab=[]`、`global=[]`，而正确写法实测拿到完整分组），属于最难发现的那类 bug。
 - 两处不认命令名的扫描无需改：`TableCommand::hasBareFootOption()` 只匹配 `--foot` token，`NormalizesShortOptions` 从 `argv` 切片后只按选项定义展开。
 - 副作用（实测）：`composer list` 只在命令行尾多一个 `[xq:form]`，**不会**新增 `xq` 分组；但 `composer list xq` 这类按命名空间查询会多出一个可用命名空间 `xq`；`-h` / `help xq:form` 的 Usage 段多一行短别名（仍一屏可看完）。
 - 文档同步：`DocCommand::describe()` 反射 `getAliases()` 写进 `commands.json` 的 `aliases`，`commands.md` 的「命令一览」多「短别名」列、每命令详情多「短别名」行；**改别名后重跑一次 `xqkeji:doc`**，不要手工编辑 docs/。
 - 事件链路无关：`Plugin::command()` 记录的 `self::$name` / `$commandName` / `$packages` 全仓没有读取点，别名调用不破坏现有行为（`hasArgument('packages')` 那条针对内置命令的守卫照旧必要）。
+
+## 命令索引 `composer xqkeji`（别名 `xq`）
+
+- **入口**：`src/command/IndexCommand.php`（`setName('xqkeji')->setAliases(['xq'])`），注册在 `CommandProvider::getCommands()` 首位。
+  清单反射自同一个 `CommandProvider`，**不要再手写一份命令列表**；新增生成命令后索引自动跟进（记得同步下节「命令速查」）。
+- **为什么需要它**（实测 Composer 2.10.3 / PHP 8.5.12）：加之前 `composer xqkeji -h` 与 `composer xqkeji` 只有红框
+  `Command "xqkeji" is not defined.` + 11 个裸命令名（**没有说明**、退出码 1、整段在 stderr）——`Application::doRun()` 的
+  「命名空间回退」在 `-h` 这条路径上没渲染出清单；`composer list xqkeji` 有说明，但前面是 logo + 11 行全局选项，不算一屏索引。
+- **索引必须惰性渲染**：Symfony `Command::__construct()` 末尾就调用 `configure()`，若在 `configure()` 里 `new CommandProvider()`
+  （它会 `new IndexCommand()`）就是 构造 → configure → 构造 的无限递归，实测把 1.5G 内存打爆（`instanceof self` 的跳过来不及生效，
+  判断发生在实例化之后）。所以本命令**不设 `setHelp()`**，改覆写 `getHelp()` 现算；`execute()` 复用同一个 `render()`，
+  于是带不带 `-h` 输出一致。
+- **`-h` 的全局选项噪音已掐掉**：覆写 `mergeApplicationDefinition(bool $mergeArgs)`，只在 `$mergeArgs === false`
+  （`TextDescriptor::describeCommand()` 的调用形态）时跳过并入全局选项；`$mergeArgs` 为 `true`（正常执行的参数绑定）照旧 `parent::`，
+  否则 `composer xqkeji` 会因定义里缺 `command` 位置参数报 `Too many arguments`。实测 `-h` 从 35 行降到 24 行。
+- **命名空间无副作用**（实测）：`xqkeji` 不含 `:`，`extractNamespace()` 对它返回空 → `composer list xqkeji` 与 `--raw` 仍是 11 条生成命令，
+  只有全量 `composer list` 多一行 `xqkeji [xq]`；`composer xqkeji 多余参数` 按 Symfony 默认报「No arguments expected」。
+- 配套精简：`xqkeji:doc` 的 `setDescription` 从 79 字缩成「导出命令清单到 docs/commands.{json,md}」（过长会让索引说明列错位），完整说明仍在它的 `setHelp()`。
 
 ## 生成的文件布局（在目标模块目录下）
 
@@ -78,6 +96,7 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 
 以下 `xqkeji:*` 全部可简写为 `xq:*`（等价调用，规则见上节「命令短别名」）。
 
+- `xqkeji` — 一屏列出全部生成命令的作用（`composer xqkeji -h` / `composer xq` 同效，机制见上节）。
 - `xqkeji:module {name} [-p 路径] [-t 中文名]` — 创建/注册模块。
 - `xqkeji:controller {name} [-e 入口] [-a auth|login] [-A 动作列表] [-t 中文名] [-i 图标] [-f]` — 创建控制器 + 初始化 acl/menu/lang（菜单图标按名字自动推荐，见下节）。
 - `xqkeji:use {name} [-m|-c|-f|-t]` — 切换当前模块/控制器，或设置 form/table 模式。

@@ -13,12 +13,14 @@ use xqkeji\composer\command\TableCommand;
 use xqkeji\composer\command\ElementCommand;
 use xqkeji\composer\command\PathCommand;
 use xqkeji\composer\command\DocCommand;
+use xqkeji\composer\command\IndexCommand;
 
 class CommandProvider implements CommandProviderCapability
 {
     public function getCommands()
     {
         return [
+            new IndexCommand(),
             new ModuleCommand(),
             new ControllerCommand(),
             new UseCommand(),

@@ -20,7 +20,7 @@ class ActionCommand extends BaseCommand
      * 预定义动作列表（统一小写；生成类继承 xqkeji/mvc/action/ 下对应的大驼峰基类）
      */
     private const PREDEFINED_ACTIONS = [
-        'add', 'admin', 'captcha', 'change', 'delete', 'display',
+        'add', 'admin', 'captchadata', 'captchacheck', 'change', 'delete', 'display',
         'edit', 'emailcode', 'export', 'getoption', 'login', 'logout',
         'publish', 'reg', 'reset', 'submenu', 'subnode',
         'b_close', 'b_delete', 'b_open', 'b_order',

@@ -138,19 +138,32 @@ foreach (xh_iterate($srcDir) as $file) {
 foreach ($offenders as $o) { $fail[] = $o . '（应写成 Path::）'; echo '  ✗ ' . $o . "（应写成 Path::）\n"; }
 if ($offenders === []) { $pass++; echo "  ✓ 全仓 " . count($helpers) . " 个工具方法无一经由 trait/self 调用\n"; }
 
-// 引用 Path:: 的文件必须解析到 xqkeji\composer\Path（命名空间或 import）
+// 用了顶层生成器类的裸短名，就必须解析到 xqkeji\composer\<类>（同命名空间或 import）
+// 只认 `new X(` 与 `X::` 两种代码位置：字符串字面量里的 'Admin.php' 之类不参与。
+// 本项是 1.2.33 那次实跑炸出来的：ActionCommand 里 new Controller() 少了 import，
+// 命名空间解析成 xqkeji\composer\command\Controller → 命令在写完动作类与语言键之后 fatal，
+// acl/scope 一步都没落，golden 因为不驱动命令层而全绿。
+$topClasses = [];
+foreach (glob($srcDir . '/*.php') ?: [] as $f) {
+    $text = file_get_contents($f);
+    if (preg_match('/^class\s+(\w+)/m', $text, $m)) { $topClasses[] = $m[1]; }
+}
 $unresolved = [];
 foreach (xh_iterate($srcDir) as $file) {
     if (strpos($file, '/example/') !== false) { continue; }
     $text = file_get_contents($file);
-    if (strpos($text, 'Path::') === false) { continue; }
     $ns = null;
     if (preg_match('/^namespace\s+([^;]+);/m', $text, $m)) { $ns = trim($m[1]); }
-    $ok = $ns === 'xqkeji\\composer' || strpos($text, 'use xqkeji\\composer\\Path;') !== false;
-    if (!$ok) { $unresolved[] = xh_short($file, $srcDir) . '（namespace ' . ($ns ?? '全局') . '，未 import Path）'; }
+    foreach ($topClasses as $cls) {
+        if ($ns === 'xqkeji\\composer') { continue; }
+        $used = preg_match('/\bnew\s+' . $cls . '\s*\(/', $text) || preg_match('/\b' . $cls . '::/', $text);
+        if (!$used) { continue; }
+        if (strpos($text, 'use xqkeji\\composer\\' . $cls . ';') !== false) { continue; }
+        $unresolved[] = xh_short($file, $srcDir) . '（namespace ' . ($ns ?? '全局') . '，用了裸 ' . $cls . ' 但未 import）';
+    }
 }
 foreach ($unresolved as $u) { $fail[] = $u; echo '  ✗ ' . $u . "\n"; }
-if ($unresolved === []) { $pass++; echo "  ✓ 每个 Path:: 调用点都解析到 xqkeji\\composer\\Path\n"; }
+if ($unresolved === []) { $pass++; echo "  ✓ " . count($topClasses) . " 个顶层生成器类的裸短名引用点全部可解析\n"; }
 
 xh_rrmdir($sb);
 

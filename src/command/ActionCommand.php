@@ -8,6 +8,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use xqkeji\composer\ConfirmTrait;
 use xqkeji\composer\Context;
+use xqkeji\composer\Controller;
 use xqkeji\composer\Lang;
 use xqkeji\composer\Path;
 

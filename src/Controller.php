@@ -182,6 +182,10 @@ PHP;
         Path::writeFile($aclFile, $content);
         
         $this->io->write("<info>✓ 已更新 ACL 配置: $aclFile</info>");
+
+        // 数据权限目录跟着 acl 走：模块开了 scope.php 且显式列出本控制器时，新方法必须同格出现，
+        // 否则授权面板出行缺位、那一档永远设不了（详见 src/Scope.php）
+        Scope::syncActions($this->io, $modulePath, $authEntry, $controllerName, $actions);
     }
 
     /**

@@ -223,6 +223,11 @@ class Path
             }
         }
 
+        // 空数组不夹空行，与 Controller::exportArray 逐字节同款，生成的配置文件风格才一致
+        if ($lines === []) {
+            return "[\n" . $spacesClose . ']';
+        }
+
         return "[\n" . implode("\n", $lines) . "\n" . $spacesClose . ']';
     }
 }

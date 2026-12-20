@@ -125,6 +125,27 @@ $run('xqkeji:module xqkeji/xq-app-demo -p {PKG}', function ($io) use ($composer,
     (new Module($io, $composer))->createModule('xqkeji/xq-app-demo', $pkg, '示例包');
 });
 
+// 10. 数据权限目录：入口级 true 与整数键基线已经覆盖新增成员，生成器不该改写 scope.php
+$run('scope.php 基线形态不改写', function ($io) use ($composer, $sb) {
+    $demo = $sb . '/app/demo';
+    file_put_contents($demo . '/config/scope.php', "<?php\r\nreturn ['admin' => true];");
+    (new Controller($io, $composer))->mergeControllerActions($demo, 'user_login', ['b_close']);
+    file_put_contents($demo . '/config/scope.php', "<?php\r\nreturn ['admin' => [true, 'article' => ['admin' => ['owner', 'all']]]];");
+    (new Controller($io, $composer))->mergeControllerActions($demo, 'article', ['delete']);
+});
+
+// 11. 数据权限目录：控制器显式列出才补登记动作；锁死/不受管的值与未声明的控制器都不写；guest 入口整体跳过
+//     这份基线里 scope.php 的最终内容即本次写入结果（course 多出 export，log 仍是 false，member 空数组不夹空行）
+$run('scope.php 与 acl 联动补登记', function ($io) use ($composer, $sb) {
+    $demo = $sb . '/app/demo';
+    file_put_contents($demo . '/config/scope.php',
+        "<?php\r\nreturn ['admin' => ['course' => ['admin'], 'log' => false], 'guest' => ['index' => ['index']], 'member' => []];");
+    (new Controller($io, $composer))->mergeControllerActions($demo, 'course', ['export']);
+    (new Controller($io, $composer))->mergeControllerActions($demo, 'log', ['index']);
+    (new Controller($io, $composer))->mergeControllerActions($demo, 'dept', ['export']);
+    (new Controller($io, $composer))->createController('help', 'guest', 'auth', ['index'], false, '帮助', '');
+});
+
 // ---------------- 快照与比对 ----------------
 $actual = xq_snapshot($sb, $root, $io->log, $pkg);
 ksort($actual);
@@ -219,14 +240,24 @@ function xq_iterate_files(string $dir): array
     return $out;
 }
 
+function xq_forms(string $path): array
+{
+    // 同一路径在产出里有四种写法：正斜杠、反斜杠（PHP 在 Windows 上 realpath 后的原样）、
+    // 以及它们各自被 addslashes 之后的转义形态（写进单引号 PHP 字面量时）。只替正斜杠那一种，
+    // 基线就会落下当台机器的临时目录，换机器跑必然整片变红。
+    $fwd = str_replace('\\', '/', $path);
+    $nat = str_replace('/', '\\', $path);
+    return [$fwd, addslashes($fwd), $nat, addslashes($nat)];
+}
+
 function xq_normalize(string $text, string $sb, string $root, string $pkg = ''): string
 {
     // 先替换包沙箱：它是 {SB} 目录名的前缀超集（xq-golden-pkg 包含 xq-golden），顺序反了会留下 -pkg 尾巴
     if ($pkg !== '') {
-        $text = str_replace([str_replace('\\', '/', $pkg), addslashes(str_replace('\\', '/', $pkg)), $pkg], '{PKG}', $text);
+        $text = str_replace(xq_forms($pkg), '{PKG}', $text);
     }
-    $text = str_replace([str_replace('\\', '/', $sb), addslashes(str_replace('\\', '/', $sb)), $sb], '{SB}', $text);
-    $text = str_replace([str_replace('\\', '/', $root), $root], '{ROOT}', $text);
+    $text = str_replace(xq_forms($sb), '{SB}', $text);
+    $text = str_replace(xq_forms($root), '{ROOT}', $text);
     return $text;
 }
 

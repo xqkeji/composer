@@ -188,6 +188,12 @@ EOF
             $actionTitles
         );
 
+        // 动作类落地却不在 acl.php 里，框架按 URL 查不到就直接 404，故在这里把动作键真的并入 acl
+        // （语言键上一步已按 -t 的解析结果写好，这里的补写只在键缺失时赋值，不会覆盖）；
+        // 模块开了 config/scope.php 时，scope.php 由 updateAclConfig 那一层联动补登记
+        (new Controller($this->getIO(), $this->requireComposer()))
+            ->mergeControllerActions($modulePath, $controllerName, [$actionName]);
+
         return 0;
     }
 

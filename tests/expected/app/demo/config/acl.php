@@ -9,6 +9,7 @@ return [
                 'delete',
                 'change',
                 'b_delete',
+                'b_close',
             ],
             'index' => [
                 'admin',
@@ -25,6 +26,7 @@ return [
                 'delete',
                 'change',
                 'b_delete',
+                'export',
             ],
             'article_list' => [
                 'add',
@@ -42,6 +44,7 @@ return [
                 'change',
                 'move',
                 'subnode',
+                'export',
             ],
             'banner' => [
                 'add',
@@ -52,10 +55,19 @@ return [
                 'b_delete',
                 'b_order',
             ],
+            'article' => [
+                'delete',
+            ],
+            'log' => [
+                'index',
+            ],
         ],
     ],
     'member' => [
     ],
     'guest' => [
+        'help' => [
+            'index',
+        ],
     ],
 ];

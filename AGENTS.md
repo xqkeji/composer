@@ -79,9 +79,9 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 | 命令 | 主要产物 |
 | --- | --- |
 | `xqkeji:module` | 新模块目录（本地 `app/{module}` 或注册为 composer 包）；写菜单/语言 |
-| `xqkeji:controller` | `controller/{Class}.php`（默认虚拟控制器，`-f` 才落地文件）；初始化 `config/acl.php`、`menu.php`（图标按名字自动推荐，`-i` 覆盖）、`zh_cn.php` |
+| `xqkeji:controller` | `controller/{Class}.php`（默认虚拟控制器，`-f` 才落地文件）；初始化 `config/acl.php`、`menu.php`（图标按名字自动推荐，`-i` 覆盖）、`zh_cn.php`；模块的 `config/scope.php` 显式列出该控制器时同步补登记动作 |
 | `xqkeji:model` | `model/{Class}.php` |
-| `xqkeji:action` | 控制器动作类；动作名写入语言文件 |
+| `xqkeji:action` | 控制器动作类；动作名写入语言文件；**动作键并入 `config/acl.php`**（acl 里没有该控制器时按 `admin/auth` 新建一格）并联动 `config/scope.php` |
 | `xqkeji:form` | `form/{Class}.php`（继承 `Form`、`TabForm`（`-b`）或 `SearchForm`（`-s` 搜索表单，输入类元素带 `xq-s-字段,操作` 搜索规格、与 `-b/-g` 互斥））+ 所需 `form/element/{El}.php`；表单中文名入 lang |
 | `xqkeji:table` | `table/{Class}.php`（继承 `Table`/`TreegridTable`，`-D` 加 `$isDrag`，**未传 `-D` 但列含 ordernum 自动等效 `-D`**；对**已存在**表格执行 `-D` 只补写/改写 `protected $isDrag = true;`，幂等不新建）+ `table/element/{El}.php`；`--foot=动作列表` 时另生成本表专属 `table/element/Foot{Class}.php`（继承 `ListFoot`、只声明 `$buttons`，见下节）；非 `-N` 时初始化 acl/menu/lang（**普通表默认动作集 `add/edit/admin/delete/change/b_delete`**，`b_delete` 必带：`ListFoot` 默认按钮为 `@AddButton` + `@BDeleteButton`，acl 不放行则点击无效），**控制器默认虚拟**（不落地 `controller/{Class}.php`，`-f` 才生成实体文件，树表例外；`-D`+ordernum 列时例外：复制 `src/example/src/controller/order/Admin.php` 模板落地 `controller/{表名蛇形}/Admin.php`，`$order=['ordernum'=>'asc']`，动作集加 `b_order`）；**默认同时用表格列自动派生同名 `form/{Class}.php`（`-F` 关闭，见下）** |
 | `xqkeji:element` | 单个 `form/element/{Class}.php` 或 `table/element/{Class}.php`（可创建/修改/删除，交互选类型与项目列表） |
@@ -90,7 +90,7 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 
 表单/表格类里最核心的字段：`$name`（蛇形配置名）、`$el`（元素/列引用数组）、表格另有 `$foot`（操作栏）与可选 `$isDrag`（拖拽排序）。
 
-**模块骨架目录**由 `xqkeji:module` 复制 `src/example/src/`（`Module::copyDirectory` 用 `RecursiveDirectoryIterator` + `SELF_FIRST`，空目录也会 `mkdir`，文件里的 `{MODULE_NAME}`/`{MODULE_CLASS}` 占位符自动替换）：`config/`、`controller/`、`event/`、`form/{element,template,validator}/`、`lang/`、`model/`、`table/{element,template}/`、`view/`。但有三个目录是 `xqkeji:table` 的**生成素材**、不随骨架复制（`Module::SKELETON_TEMPLATE_DIRS`）：`controller/tree/`、`controller/order/`、`table/element/tree/` — 里面带 `{CONTROLLER_NAME}` 占位符且类名与所在目录不符，只有建树表/拖拽表时由 `Table` 按表名替换后才落到正确位置。其中 **`form/validator/` 留给用户放自定义验证器**——生成命令不往这里写任何东西，也没有对应的子命令；包的 PSR-4 是 `xqkeji\app\{模块}\ => src/`（`src/example/composer.json`），所以放在这里的类命名空间即 `xqkeji\app\{模块}\form\validator\`。空目录靠一个 14 字节的 `.gitkeep` 占位（内容为 `*` + `!.gitignore`），复制时会一并带进新模块。
+**模块骨架目录**由 `xqkeji:module` 复制 `src/example/src/`（`Module::copyDirectory` 用 `RecursiveDirectoryIterator` + `SELF_FIRST`，空目录也会 `mkdir`，文件里的 `{MODULE_NAME}`/`{MODULE_CLASS}` 占位符自动替换）：`config/`（`acl.php`、`scope.php`、`menu.php`、`container.php`、`event.php`、`param.php`、`router.php`；出厂 `scope.php` 返回空数组=该模块不做行级数据权限，写法见框架 README 的 `scope.php` 一节）、`controller/`、`event/`、`form/{element,template,validator}/`、`lang/`、`model/`、`table/{element,template}/`、`view/`。但有三个目录是 `xqkeji:table` 的**生成素材**、不随骨架复制（`Module::SKELETON_TEMPLATE_DIRS`）：`controller/tree/`、`controller/order/`、`table/element/tree/` — 里面带 `{CONTROLLER_NAME}` 占位符且类名与所在目录不符，只有建树表/拖拽表时由 `Table` 按表名替换后才落到正确位置。其中 **`form/validator/` 留给用户放自定义验证器**——生成命令不往这里写任何东西，也没有对应的子命令；包的 PSR-4 是 `xqkeji\app\{模块}\ => src/`（`src/example/composer.json`），所以放在这里的类命名空间即 `xqkeji\app\{模块}\form\validator\`。空目录靠一个 14 字节的 `.gitkeep` 占位（内容为 `*` + `!.gitignore`），复制时会一并带进新模块。
 
 ## 命令速查（一句话；精确参数见 docs/commands.json）
 
@@ -152,11 +152,11 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 
 ## `xqkeji:action` 预定义动作全表与 `admin` 的 `$order`/`$conditions`
 
-动作建在**当前控制器**下（先 `xqkeji:use {模块}` + `xqkeji:use {控制器} -c`）。`-t 中文名` 写进 `lang/zh_cn.php` 的 `title`/`success`/`failed`/`auth` 四条键。
+动作建在**当前控制器**下（先 `xqkeji:use {模块}` + `xqkeji:use {控制器} -c`）。`-t 中文名` 写进 `lang/zh_cn.php` 的 `title`/`success`/`failed`/`auth` 四条键。动作名还会**并入 `config/acl.php`**（先前只写语言文件，动作类生成了但 acl 里没这一格，访问就是「没有找到,请检查acl.php文件」的 404，与 `--help` 的承诺不符）——走 `Controller::mergeControllerActions`：acl 已有该控制器就在原入口/原类型那一格取并集，找不到就按 `admin/auth` 新建；模块的 `config/scope.php` 若显式列出了该控制器，同一次调用里联动补登记（见上一节）。
 
 - **预定义动作（统一小写；命令行大小写不敏感，命中后规范为小写用于语言键与类名推导）**：
 
-  `add` 添加、`admin` 管理、`captcha` 验证码、`change` 修改、`delete` 删除、`display` 查看、`edit` 编辑、`emailcode` 邮箱验证码、`export` 导出、`getoption` 获取选项、`login` 登录、`logout` 退出登录、`publish` 发布、`reg` 注册、`reset` 重置、`submenu` 子菜单、`subnode` 子节点、`b_close` 批量禁用、`b_delete` 批量删除、`b_open` 批量启用、`b_order` 批量排序、`change_password` 修改密码、`update_config` 更新配置、`update_statics` 更新静态文件
+  `add` 添加、`admin` 管理、`captchadata` 验证码图片、`captchacheck` 验证码校验、`change` 修改、`delete` 删除、`display` 查看、`edit` 编辑、`emailcode` 邮箱验证码、`export` 导出、`getoption` 获取选项、`login` 登录、`logout` 退出登录、`publish` 发布、`reg` 注册、`reset` 重置、`submenu` 子菜单、`subnode` 子节点、`b_close` 批量禁用、`b_delete` 批量删除、`b_open` 批量启用、`b_order` 批量排序、`change_password` 修改密码、`update_config` 更新配置、`update_statics` 更新静态文件
 
 - **预定义动作**继承 `xqkeji\mvc\action\` 下对应基类，生成**空类体**（行为完全由基类提供，**不要重写 `run()`**）；未收录的自定义动作名继承 `xqkeji\mvc\Action`，需自行实现 `run()`，动作名保持原始输入不规范化。
 - **类文件路径**始终大驼峰，名含 `_` 或 `-` 时第一段变子目录：`add` → `Add.php`、`b_close` → `b/Close.php`、`change_password` → `change/Password.php`（因为基类名也是大驼峰 `xqkeji\mvc\action\Add`、`xqkeji\mvc\action\b\Close`）。
@@ -182,6 +182,16 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 - **菜单图标**：`-i` 显式指定 > 中文名关键词 > 名词根 > `crc32` 兜底池；只在**确认新增菜单项后**执行，已存在的 url 命中即 return，手工改过的图标不会被覆盖。详见「菜单图标自动推荐」。
 
 ## `xqkeji:module` / `remove` / `model` / `use` / `doc` 要点
+### `config/scope.php` 与 acl 的联动（`src/Scope.php`）
+
+框架侧的要求是「控制器一旦纳入行级数据权限，`acl.php` 里它的每个方法都要在目录里占一格」——授权面板按方法格出行，目录里缺的那格永远设不了档。所以 `Controller::updateAclConfig` 写完 acl 就调 `Scope::syncActions`，`xqkeji:controller`、`xqkeji:action`、`xqkeji:table`（含 `-T`/`-D`/`--foot`）三条路都经过这一个写入点，命令侧不再各写一份。
+
+- **只有「显式列出」才写盘**：`config/scope.php` 存在 → 该入口的值是数组 → 数组里没有整数键 `true` 基线 → 这个控制器已被列成数组，四条都满足才把新动作名追加进它的成员列表（追加整数键成员，等价 `'动作' => true`）。
+- **其余形态一律不动文件**：文件不存在；入口值是 `true`/`false`/范围名字符串；入口或控制器数组带基线记号 `true`（新增成员自动生效）；控制器值 `false`（显式不受管）或字符串（锁死单档，不进授权面板）；`guest` 入口（框架编译 scope 时跳过游客）。
+- **入口开着但控制器没声明**：打印一行 `⊘ 数据权限：控制器 'x' 未在 scope.php 的 'admin' 里声明` 然后跳过。要不要纳入这个控制器由人决定，生成器不擅自给它开数据权限。
+- 动作名照 acl 那一批原样写入，不做大小写转换；改写整份文件，出厂模板里的注释会丢——与 `acl.php` 的既有行为一致。
+- **开启数据权限没有命令行开关**：手改 `config/scope.php`（三层写法、整数键基线、自定义范围类见框架 README 的 `scope.php` 一节）。
+
 
 - **`xqkeji:module {name}`**：本地模块（如 `home`）建到当前项目 `app/{模块名}/`；composer 包模块（`xqkeji/xq-app-home`）**必须** `-p` 指定包根父目录，创建包目录后自动软链接进 vendor，并从包名提取模块名（`xq-app-home` → `home`）。模块名只能小写字母、数字、下划线。**只剥 `xq-app-` / `xq-res-` 两种前缀**（`xq-com-` 已下线，不再识别），剥完不是合法模块名的包名（`xq-com-old`、`xq-app-edu-old`、无前缀的 `xqkeji-tool`）**直接报错、不创建目录**——从前那样会写出 `namespace xqkeji\app\xq-com-old\...` 这类非法 PHP。`-t 中文名` 写进 `menu.php` 与 `lang/zh_cn.php`。创建后自动设为当前模块。选项可放任意位置，`-t值` / `-t 值` / `-t=值` / `--title=值` 等价（由 `NormalizesShortOptions` 归一）。包模块做好后要让宿主按本地路径安装，用 `xqkeji:path`。
 - **`xqkeji:remove {包名}`**：清掉四处痕迹——宿主 `composer.json` 的 `require` 与 path repository、`config/composer.php` 的模块映射、vendor 里的软链接（`composer remove` 只清第一处和 vendor 包本体）。删 path 仓库**按「仓库键即包名，或 url 末段正是包短名」判定**，目录还在时再核对其 `composer.json` 的 `name`（防同短名不同厂商）；`../xq-app-home-admin`、`../backup/xq-app-home-2024` 这类只是名字含包前缀的无关仓库**不再被牵连**（旧实现按 url 子串匹配会一起删）。含 `*` 的通配仓库覆盖多个包，不按单包删除；`repositories` 保持宿主原有的数组/对象形式。`-p` 指定包所在父目录时**先核对那个目录里 `composer.json` 的 `name`**，匹配才删源码目录；不匹配只警告并要求**单独确认，这条安全确认 `--force` 跳不过**。`-f/--force` 只跳过常规确认。
@@ -294,8 +304,8 @@ php tests/golden.php --update  # 确认差异符合预期后刷新基线
 php tests/hooks.php            # 只跑包事件钩子链路与静态不变量
 ```
 
-- 原理：在 `%TEMP%/xq-golden` 沙箱里**真跑生成器**（`Module::createModule`、`Controller::createController`、`Form::createForm`、`Table::createTable`（普通/树/拖拽）、`Element::createElement`（表单/表格模式）、`Module::removeModule`），把产物每个文件与 `tests/expected/` 下的基线**逐字节**比对；控制台输出归一化后存 `_console.txt` 一起比。宿主真实文件不参与读写，Composer 的类由 `tests/stubs.php` 的最小桩顶上。
-- 沙箱绝对路径比对前替换成 `{SB}`、仓库路径替换成 `{ROOT}`，所以基线跨机器可复用；生成路径本身不含随机值与时间戳（`Container::random` 只在交互式 `postInstall` 用到），因此结果可复现。
+- 原理：在 `%TEMP%/xq-golden` 沙箱里**真跑生成器**（`Module::createModule`、`Controller::createController`、`Controller::mergeControllerActions`（顺带覆盖 `config/scope.php` 与 acl 的联动：显式列出才补登记、四种基线形态不改写、`guest` 跳过）、`Form::createForm`、`Table::createTable`（普通/树/拖拽）、`Element::createElement`（表单/表格模式）、`Module::removeModule`），把产物每个文件与 `tests/expected/` 下的基线**逐字节**比对；控制台输出归一化后存 `_console.txt` 一起比。宿主真实文件不参与读写，Composer 的类由 `tests/stubs.php` 的最小桩顶上。
+- 沙箱绝对路径比对前替换成 `{SB}`、仓库路径替换成 `{ROOT}`，所以基线跨机器可复用；`xq_forms()` 把同一路径的正斜杠、反斜杠与被 `addslashes` 转义的两种形态都替掉——只替正斜杠那一种时，Windows 上 `realpath` 出来的反斜杠路径会原样落进基线（曾因此把 `C:\Users\<谁>\AppData\...` 写进 `_console.txt`，换机器必红）。生成路径本身不含随机值与时间戳（`Container::random` 只在交互式 `postInstall` 用到），因此结果可复现。
 - 快照文件数低于 40 直接判失败，防止桩接错导致「什么都没生成也算通过」。
 - 改了生成逻辑就会红：先看差异是不是你要的变化，认可后再 `--update`。加固类改动（校验、转义、抛错）不该改变合法输入下的产物，可用它当回归门。
 - **`tests/hooks.php` 管的是插件自身的事件链路**（golden 只驱动生成器类，这条链路原先零测试，1.2.29 的 `Plugin_composer_tmp0::pathWithin()` 就是这么发到用户机器上的）：在 `%TEMP%/xq-hooks` 沙箱里跑 `Plugin::execute`（官方类放行、命名空间伪装拒绝、`..` 类名拒绝、`cmd` 形态校验、param 先收根再判作用域）、`App::addModule`/`removeModule`、`AutoLoad::addLoad`/`removeLoad`、`Asset` 的扩展名与删除守卫，逐条断言放行/拒绝文案。

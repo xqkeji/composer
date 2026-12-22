@@ -3,6 +3,18 @@
 按版本记录本项目的变更，新版本在上。
 段落由 `bin/release.sh` 在打标签时按提交记录自动生成，需要补充说明可以直接改这个文件。
 
+## 1.2.35 - 2026-12-22
+
+### 新增
+
+- 二次验证三个动作登记进生成器（twofactor / twofactorcheck / twofactorunbind） (`629d5ec`)
+- xq-res-* 包落地资产后自动抬 xq_static_version，页面 ?v= 跟着换 (`c44f3d6`)
+- 表单元素的 placeholder 由类型+中文名自动派生 (`0bfb08b`)
+
+### 文档
+
+- AGENTS.md 的 xqkeji:module 大标题复位到 scope 小节之后（scope 章插进去时把它留在了自己上面） (`953cf23`)
+
 ## 1.2.34 - 2026-12-20
 
 ### 修复

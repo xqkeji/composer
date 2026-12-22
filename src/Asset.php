@@ -390,4 +390,38 @@ class Asset
         $real = realpath($path);
         return $real !== false && strcasecmp(rtrim($real, '\\'), $normalized) !== 0;
     }
+
+    /**
+     * 抬一次后台静态资源版本戳（config 集合的 xq_static_version），让页面里的 ?v= 跟着变。
+     *
+     * 必须跟着资产拷贝走：站点 nginx 对 www/asset 下发的是 max-age=315360000，文件换了而 URL
+     * 没换，取过旧文件的浏览器永远不会重新取——rmDirs/copyDirs 只把新文件放到位，页面真用上
+     * 它还差这一步。
+     *
+     * 写入走框架自己的 Config::set（后台「更新缓存文件」按钮 mvc/action/update/Cache.zep:15-16
+     * 是同一条路），它的 afterWrite 会重建 runtime 下的 admin_config.php 缓存。插件既不直连
+     * Mongo、也不手删缓存文件：集合名与缓存重建规则归框架，抄一份就要跟着框架改。
+     *
+     * 返回 null 表示已抬（或本进程此前已抬过），返回字符串表示跳过原因，交由调用方提示。
+     */
+    public static function bumpStaticVersion() : ?string
+    {
+        static $bumped = false;
+
+        if ($bumped) {
+            return null;
+        }
+        if (!class_exists('xqkeji\\App')) {
+            return '运行 composer 的 PHP 未装载 xqkeji 扩展，静态资源版本戳未更新，请到后台点一次「更新缓存文件」';
+        }
+        $root = Path::getRootPath();
+        if (!is_file($root . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'container.php')) {
+            return '项目根没有 config/container.php，不是已装配的 xq 站点，静态资源版本戳未更新';
+        }
+        // 先立标记再干活：引导或写库抛异常时，同进程里下一个包不再重跑同一处失败
+        $bumped = true;
+        \xqkeji\App::bootstrap($root);
+        \xqkeji\mvc\model\Config::set('xq_static_version', time());
+        return null;
+    }
 }

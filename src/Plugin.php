@@ -134,6 +134,32 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         {
             self::execute($extra,$eventName,$packageName);
         }
+        // xq-res-* 把资产拷进 www/asset 之后还要换 ?v= 戳：站点 nginx 对这些文件下发一年长缓存，
+        // 戳不变就没人回头取新文件。规则放这里而不是逐包写进 extra，是为了让全部资源包共用一条。
+        if(str_starts_with($name,'xq-res-'))
+        {
+            self::notifyStaticVersion();
+        }
+    }
+
+    /**
+     * 抬静态资源版本戳，失败只提示、不打断依赖更新：资产此时已经落盘，戳没抬最多是浏览器继续用
+     * 旧缓存，用户补点一次后台「更新缓存文件」就能收口，比让 composer update 半途失败更有用。
+     */
+    private static function notifyStaticVersion() : void
+    {
+        try
+        {
+            $skip=Asset::bumpStaticVersion();
+        }
+        catch(\Throwable $e)
+        {
+            $skip='静态资源版本戳更新失败：'.$e->getMessage();
+        }
+        if($skip!==null && self::$ioRef!==null)
+        {
+            self::$ioRef->write("<comment>{$skip}</comment>");
+        }
     }
 
     /**

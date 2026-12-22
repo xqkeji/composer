@@ -117,6 +117,28 @@ $check('AutoLoad::removeLoad 收回登记', null, function () use ($sb) {
 $check('Asset::assertAllowedFile 拒绝 .php', '不允许的文件类型', function () { Asset::assertAllowedFile('www/asset/shell.php'); });
 $check('Asset::assertDeleteScope 不清空目录本身', '不能整体清空', function () { Asset::assertDeleteScope('www/asset'); });
 
+echo "\n静态资源版本戳（xq-res-* 落地后必须换 ?v=）\n";
+
+// 沙箱根只有 composer.json，没有 config/container.php → 不该去引导框架，只回报跳过原因
+$check('非 xq 站点只回报跳过原因，不引导框架', null, function () {
+    $reason = Asset::bumpStaticVersion();
+    if (!is_string($reason)) { throw new \Exception('未回报跳过原因：' . var_export($reason, true)); }
+    if (strpos($reason, '静态资源版本戳未更新') === false) { throw new \Exception('原因没有点明未更新：' . $reason); }
+    if (class_exists('xqkeji\\App') && strpos($reason, 'config/container.php') === false) {
+        throw new \Exception('已装载扩展时应报缺 container.php，实际：' . $reason);
+    }
+});
+$check('跳过不置位，同进程后续真站点仍会抬', null, function () {
+    if (!is_string(Asset::bumpStaticVersion())) { throw new \Exception('首次跳过被当成已抬戳，同进程的下一个包不会再试'); }
+});
+$check('Plugin 对 xq-res-* 包调用版本戳抬升', null, function () use ($srcDir) {
+    $text = file_get_contents($srcDir . '/Plugin.php');
+    if (!preg_match("/if\\(str_starts_with\\(\\\$name,'xq-res-'\\)\\)\\s*\\{\\s*self::notifyStaticVersion\\(\\);/m", $text)) {
+        throw new \Exception('runPackageHooks 里没有 xq-res-* → notifyStaticVersion 的分支');
+    }
+    if (!method_exists(Asset::class, 'bumpStaticVersion')) { throw new \Exception('Asset::bumpStaticVersion 不存在'); }
+});
+
 echo "\n静态不变量（工具方法只能经由 Path:: 调用）\n";
 
 // Path 的方法名全部来自活的类，新增方法不必改本测试

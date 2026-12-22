@@ -182,7 +182,6 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 - **`-f/--file`** 才生成实体文件 `controller/{Class}.php`（继承 `xqkeji\mvc\Controller`）；**默认虚拟控制器**——只要 `acl.php` 里有该控制器与动作定义，框架按约定解析动作即可生效。
 - **菜单图标**：`-i` 显式指定 > 中文名关键词 > 名词根 > `crc32` 兜底池；只在**确认新增菜单项后**执行，已存在的 url 命中即 return，手工改过的图标不会被覆盖。详见「菜单图标自动推荐」。
 
-## `xqkeji:module` / `remove` / `model` / `use` / `doc` 要点
 ### `config/scope.php` 与 acl 的联动（`src/Scope.php`）
 
 框架侧的要求是「控制器一旦纳入行级数据权限，`acl.php` 里它的每个方法都要在目录里占一格」——授权面板按方法格出行，目录里缺的那格永远设不了档。所以 `Controller::updateAclConfig` 写完 acl 就调 `Scope::syncActions`，`xqkeji:controller`、`xqkeji:action`、`xqkeji:table`（含 `-T`/`-D`/`--foot`）三条路都经过这一个写入点，命令侧不再各写一份。
@@ -193,6 +192,7 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 - 动作名照 acl 那一批原样写入，不做大小写转换；改写整份文件，出厂模板里的注释会丢——与 `acl.php` 的既有行为一致。
 - **开启数据权限没有命令行开关**：手改 `config/scope.php`（三层写法、整数键基线、自定义范围类见框架 README 的 `scope.php` 一节）。
 
+## `xqkeji:module` / `remove` / `model` / `use` / `doc` 要点
 
 - **`xqkeji:module {name}`**：本地模块（如 `home`）建到当前项目 `app/{模块名}/`；composer 包模块（`xqkeji/xq-app-home`）**必须** `-p` 指定包根父目录，创建包目录后自动软链接进 vendor，并从包名提取模块名（`xq-app-home` → `home`）。模块名只能小写字母、数字、下划线。**只剥 `xq-app-` / `xq-res-` 两种前缀**（`xq-com-` 已下线，不再识别），剥完不是合法模块名的包名（`xq-com-old`、`xq-app-edu-old`、无前缀的 `xqkeji-tool`）**直接报错、不创建目录**——从前那样会写出 `namespace xqkeji\app\xq-com-old\...` 这类非法 PHP。`-t 中文名` 写进 `menu.php` 与 `lang/zh_cn.php`。创建后自动设为当前模块。选项可放任意位置，`-t值` / `-t 值` / `-t=值` / `--title=值` 等价（由 `NormalizesShortOptions` 归一）。包模块做好后要让宿主按本地路径安装，用 `xqkeji:path`。
 - **`xqkeji:remove {包名}`**：清掉四处痕迹——宿主 `composer.json` 的 `require` 与 path repository、`config/composer.php` 的模块映射、vendor 里的软链接（`composer remove` 只清第一处和 vendor 包本体）。删 path 仓库**按「仓库键即包名，或 url 末段正是包短名」判定**，目录还在时再核对其 `composer.json` 的 `name`（防同短名不同厂商）；`../xq-app-home-admin`、`../backup/xq-app-home-2024` 这类只是名字含包前缀的无关仓库**不再被牵连**（旧实现按 url 子串匹配会一起删）。含 `*` 的通配仓库覆盖多个包，不按单包删除；`repositories` 保持宿主原有的数组/对象形式。`-p` 指定包所在父目录时**先核对那个目录里 `composer.json` 的 `name`**，匹配才删源码目录；不匹配只警告并要求**单独确认，这条安全确认 `--force` 跳不过**。`-f/--force` 只跳过常规确认。

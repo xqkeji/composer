@@ -26,6 +26,7 @@ class ActionCommand extends BaseCommand
         'publish', 'reg', 'reset', 'submenu', 'subnode',
         'b_close', 'b_delete', 'b_open', 'b_order',
         'change_password', 'update_config', 'update_statics',
+        'twofactor', 'twofactorcheck', 'twofactorunbind',
     ];
 
     protected function configure()

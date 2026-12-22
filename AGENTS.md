@@ -156,7 +156,7 @@ module（模块）  →  controller（控制器）  →  form / table（表单 /
 
 - **预定义动作（统一小写；命令行大小写不敏感，命中后规范为小写用于语言键与类名推导）**：
 
-  `add` 添加、`admin` 管理、`captchadata` 验证码图片、`captchacheck` 验证码校验、`change` 修改、`delete` 删除、`display` 查看、`edit` 编辑、`emailcode` 邮箱验证码、`export` 导出、`getoption` 获取选项、`login` 登录、`logout` 退出登录、`publish` 发布、`reg` 注册、`reset` 重置、`submenu` 子菜单、`subnode` 子节点、`b_close` 批量禁用、`b_delete` 批量删除、`b_open` 批量启用、`b_order` 批量排序、`change_password` 修改密码、`update_config` 更新配置、`update_statics` 更新静态文件
+  `add` 添加、`admin` 管理、`captchadata` 验证码图片、`captchacheck` 验证码校验、`change` 修改、`delete` 删除、`display` 查看、`edit` 编辑、`emailcode` 邮箱验证码、`export` 导出、`getoption` 获取选项、`login` 登录、`logout` 退出登录、`publish` 发布、`reg` 注册、`reset` 重置、`submenu` 子菜单、`subnode` 子节点、`b_close` 批量禁用、`b_delete` 批量删除、`b_open` 批量启用、`b_order` 批量排序、`change_password` 修改密码、`update_config` 更新配置、`update_statics` 更新静态文件、`twofactor` 二次验证、`twofactorcheck` 二次验证探测、`twofactorunbind` 解绑二次验证
 
 - **预定义动作**继承 `xqkeji\mvc\action\` 下对应基类，生成**空类体**（行为完全由基类提供，**不要重写 `run()`**）；未收录的自定义动作名继承 `xqkeji\mvc\Action`，需自行实现 `run()`，动作名保持原始输入不规范化。
 - **类文件路径**始终大驼峰，名含 `_` 或 `-` 时第一段变子目录：`add` → `Add.php`、`b_close` → `b/Close.php`、`change_password` → `change/Password.php`（因为基类名也是大驼峰 `xqkeji\mvc\action\Add`、`xqkeji\mvc\action\b\Close`）。

@@ -45,6 +45,9 @@ class Lang
         'captchadata' => '验证码图片',
         'captchacheck' => '验证码校验',
         'emailcode' => '邮箱验证码',
+        'twofactor' => '二次验证',
+        'twofactorcheck' => '二次验证探测',
+        'twofactorunbind' => '解绑二次验证',
         'getoption' => '获取选项',
         'submenu' => '子菜单',
         'subnode' => '子节点',
@@ -59,6 +62,7 @@ class Lang
     private const RESULT_ACTIONS = [
         'add', 'edit', 'delete', 'change', 'b_delete',
         'b_open', 'b_close', 'b_order', 'publish', 'reset', 'export',
+        'twofactorunbind',
     ];
 
     /**

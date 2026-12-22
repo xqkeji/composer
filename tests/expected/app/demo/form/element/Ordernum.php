@@ -10,6 +10,7 @@ class Ordernum extends Text
     protected $attrs = [
         'required' => 'true',
         'class' => 'form-control',
+        'placeholder' => '请输入Ordernum',
     ];
     protected $filters = ['string'];
     protected $vt = ['$required'];

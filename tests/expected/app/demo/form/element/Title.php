@@ -10,6 +10,7 @@ class Title extends Text
     protected $attrs = [
         'required' => 'true',
         'class' => 'form-control',
+        'placeholder' => '请输入Title',
     ];
     protected $filters = ['string'];
     protected $vt = ['$required'];

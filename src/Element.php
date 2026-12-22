@@ -445,8 +445,8 @@ class Element
         $escapedText = Path::escapePhpString($elementText);
 
         if ($mode === 'form') {
-            // 根据类型确定 attrs
-            $attrs = $this->buildFormAttrs($baseClass);
+            // 根据类型确定 attrs（placeholder 按中文名自动派生）
+            $attrs = $this->buildFormAttrs($baseClass, $elementText);
 
             // 构建 items 属性（无模型时）
             $itemsStr = '';
@@ -506,14 +506,41 @@ class Element
     }
 
     /**
+     * 自动派生 placeholder 的类型与前缀。未列出的类型（按钮、隐藏域、复选/单选组等）不写该属性。
+     */
+    private const PLACEHOLDER_PREFIX = [
+        'Text' => '请输入', 'TextArea' => '请输入', 'Number' => '请输入', 'Email' => '请输入', 'Password' => '请输入',
+        'Select' => '请选择', 'SelectPicker' => '请选择', 'Date' => '请选择', 'DateTime' => '请选择',
+    ];
+
+    /**
+     * 表单元素的 placeholder 文案：按类型 + 中文名派生，不适用该属性的类型返回 null。
+     * xqkeji:element 与 xqkeji:form 自动建元素两条路径共用此规则，改文案只改这一处。
+     */
+    public static function formPlaceholder(string $baseClass, string $elementText): ?string
+    {
+        $prefix = self::PLACEHOLDER_PREFIX[$baseClass] ?? null;
+        if ($prefix === null || $elementText === '') {
+            return null;
+        }
+        return $prefix . $elementText;
+    }
+
+    /**
      * 根据类型构建表单 attrs
      */
-    private function buildFormAttrs(string $baseClass): string
+    private function buildFormAttrs(string $baseClass, string $elementText): string
     {
         if ($baseClass === 'Select' || $baseClass === 'SelectPicker') {
-            return "[\n        'class' => 'form-select',\n    ]";
+            $attrs = "[\n        'class' => 'form-select',";
+        } else {
+            $attrs = "[\n        'required' => 'true',\n        'class' => 'form-control',";
         }
-        return "[\n        'required' => 'true',\n        'class' => 'form-control',\n    ]";
+        $placeholder = self::formPlaceholder($baseClass, $elementText);
+        if ($placeholder !== null) {
+            $attrs .= "\n        'placeholder' => '" . Path::escapePhpString($placeholder) . "',";
+        }
+        return $attrs . "\n    ]";
     }
 
     /**

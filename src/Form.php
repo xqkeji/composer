@@ -789,8 +789,10 @@ class Form
         $useText = 'xqkeji' . '\\' . 'form' . '\\' . 'element' . '\\' . 'Text';
         $template = $isSearch ? '@search' : '@row';
         $escapedText = Path::escapePhpString($elementText);
+        $placeholder = Element::formPlaceholder('Text', $elementText);
+        $placeholderStr = $placeholder === null ? '' : "        'placeholder' => '" . Path::escapePhpString($placeholder) . "',\n";
 
-        return "<?php\nnamespace {$namespace};\n\nuse {$useText};\n\nclass {$className} extends Text\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$escapedText}';\n    protected \$attrs = [\n        'required' => 'true',\n        'class' => 'form-control',\n    ];\n    protected \$filters = ['string'];\n    protected \$vt = ['\$required'];\n    protected \$template = '{$template}';\n}\n";
+        return "<?php\nnamespace {$namespace};\n\nuse {$useText};\n\nclass {$className} extends Text\n{\n    protected \$name = '{$configName}';\n    protected \$text = '{$escapedText}';\n    protected \$attrs = [\n        'required' => 'true',\n        'class' => 'form-control',\n{$placeholderStr}    ];\n    protected \$filters = ['string'];\n    protected \$vt = ['\$required'];\n    protected \$template = '{$template}';\n}\n";
     }
 
     /**

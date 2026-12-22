@@ -10,6 +10,7 @@ class CreatedAt extends Text
     protected $attrs = [
         'required' => 'true',
         'class' => 'form-control',
+        'placeholder' => '请输入CreatedAt',
     ];
     protected $filters = ['string'];
     protected $vt = ['$required'];

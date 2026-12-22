@@ -10,6 +10,7 @@ class Remark extends Text
     protected $attrs = [
         'required' => 'true',
         'class' => 'form-control',
+        'placeholder' => '请输入Remark',
     ];
     protected $template = '@row';
 }

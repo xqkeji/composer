@@ -10,6 +10,7 @@ class Status extends Text
     protected $attrs = [
         'required' => 'true',
         'class' => 'form-control',
+        'placeholder' => '请输入Status',
     ];
     protected $filters = ['string'];
     protected $vt = ['$required'];

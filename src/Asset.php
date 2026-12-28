@@ -178,6 +178,53 @@ class Asset
             }
         }
     }
+
+    /**
+     * 清掉框架写在 runtime/app/cache 下的配置缓存文件（config 与 lang 各语言目录里的 .php）。
+     *
+     * 只删文件、不删目录、不递归遍历：框架写缓存的形状就这两种（AbstractConfigCache::getFilename
+     * 与 LangConfig 的重写），而它见到文件不存在会自己 buildCacheFile 并 mkdir 补回目录，
+     * 常驻 worker 也按 mtime 各自失效一次，所以删文件就够。runtime 下的 session（登录态）、
+     * rr-uploads（上传件）、日志与 runtime/tree 一律不碰。
+     *
+     * 候选逐个过 realpath：缓存目录被人换成 junction 时 glob 照样匹配得到，不核对就会删到根外。
+     * 删不动就抛错（只读、被占用），让调用方提示用户补点后台「更新缓存文件」，
+     * 不许报「已清理」而缓存其实还在。
+     *
+     * @return int 删掉的文件数；没有缓存时为 0（幂等）
+     */
+    public static function clearConfigCache() : int
+    {
+        $cacheDir=Path::withinRoot(Path::getRuntimePath().DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'cache');
+        if($cacheDir === null)
+        {
+            return 0;
+        }
+        $files=array_merge(
+            glob($cacheDir.DIRECTORY_SEPARATOR.'config'.DIRECTORY_SEPARATOR.'*.php') ?: [],
+            glob($cacheDir.DIRECTORY_SEPARATOR.'lang'.DIRECTORY_SEPARATOR.'*'.DIRECTORY_SEPARATOR.'*.php') ?: []
+        );
+        $removed=0;
+        foreach($files as $file)
+        {
+            $real=realpath($file);
+            if($real === false || Path::withinRoot($real) === null || !is_file($real))
+            {
+                continue;
+            }
+            // Windows 上只读位会让 unlink 直接失败，先清一次再试。
+            @chmod($real, 0666);
+            if(@unlink($real))
+            {
+                $removed++;
+                continue;
+            }
+            $error=error_get_last();
+            throw new \RuntimeException("无法删除框架缓存文件: {$real}" . (($error['message'] ?? '') !== '' ? ' - '.$error['message'] : ''));
+        }
+        return $removed;
+    }
+
     public static function copyDir(string $src,string $dst) : void
     {
         static::assertSourceScope($src);
@@ -399,8 +446,9 @@ class Asset
      * 它还差这一步。
      *
      * 写入走框架自己的 Config::set（后台「更新缓存文件」按钮 mvc/action/update/Cache.zep:15-16
-     * 是同一条路），它的 afterWrite 会重建 runtime 下的 admin_config.php 缓存。插件既不直连
-     * Mongo、也不手删缓存文件：集合名与缓存重建规则归框架，抄一份就要跟着框架改。
+     * 是同一条路），它的 afterWrite 会重建 runtime 下的 admin_config.php 缓存。抬戳这一侧既不直连
+     * Mongo、也不动缓存文件：集合名与缓存重建规则归框架，抄一份就要跟着框架改。让缓存失效是另一件事，
+     * 走 clearConfigCache（删文件，重建规则仍由框架执行），不在这里另起一套。
      *
      * 返回 null 表示已抬（或本进程此前已抬过），返回字符串表示跳过原因，交由调用方提示。
      */

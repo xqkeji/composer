@@ -62,6 +62,7 @@ namespace Composer\Plugin {
 namespace Composer\Script {
     class ScriptEvents
     {
+        const POST_AUTOLOAD_DUMP = 'post-autoload-dump';
     }
 }
 

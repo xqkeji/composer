@@ -67,6 +67,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             PackageEvents::POST_PACKAGE_UNINSTALL =>[
                 ['executePackage',0]
             ],
+            ScriptEvents::POST_AUTOLOAD_DUMP =>[
+                ['clearCache',0]
+            ],
         ]; 
     }
     public function command(CommandEvent $event){
@@ -76,6 +79,37 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         if($event->getInput()->hasArgument('packages'))
         {
             self::$packages=$event->getInput()->getArgument('packages');
+        }
+    }
+
+    /**
+     * 每次 composer 操作收尾清一次框架配置缓存。
+     *
+     * 装模块那一次运行里，xq-res-* 的钩子会引导框架抬 ?v= 戳（runPackageHooks →
+     * notifyStaticVersion），顺手把 runtime/app/cache 的快照写了出来；而包文件的 mtime 是发布/打包
+     * 日期、比这份快照旧，框架「被监视文件更新才重建」的判定（AbstractConfigCache::checkUpdate）
+     * 从此永远认为快照有效 —— 新登记模块的菜单与文案读不到，后台不点「更新缓存文件」就不恢复。
+     * dump-autoload 在依赖全部落地之后跑，install/update/require/remove 与 create-project 都必经，
+     * 所以清这一次同时盖住装机与之后的每次加装。
+     *
+     * 清不动只提示、不打断依赖更新，与 notifyStaticVersion 同一取舍。
+     */
+    public function clearCache(Event $event){
+        try
+        {
+            $removed=Asset::clearConfigCache();
+        }
+        catch(\Throwable $e)
+        {
+            if(self::$ioRef!==null)
+            {
+                self::$ioRef->write("<comment>框架缓存未能清理：{$e->getMessage()}，请到后台点一次「更新缓存文件」</comment>");
+            }
+            return;
+        }
+        if($removed>0 && self::$ioRef!==null)
+        {
+            self::$ioRef->write("<info>✓ 已清理 {$removed} 个框架缓存文件，下次请求重建</info>");
         }
     }
     public static function executePackage(PackageEvent $event){

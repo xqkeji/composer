@@ -139,6 +139,43 @@ $check('Plugin 对 xq-res-* 包调用版本戳抬升', null, function () use ($s
     if (!method_exists(Asset::class, 'bumpStaticVersion')) { throw new \Exception('Asset::bumpStaticVersion 不存在'); }
 });
 
+echo "\n框架配置缓存清理（post-autoload-dump 收尾）\n";
+
+@mkdir($sb . '/runtime/app/cache/config', 0777, true);
+@mkdir($sb . '/runtime/app/cache/lang/zh_cn', 0777, true);
+@mkdir($sb . '/runtime/session', 0777, true);
+@mkdir($sb . '/runtime/tree', 0777, true);
+file_put_contents($sb . '/runtime/app/cache/config/admin_config.php', "<?php\r\nreturn [];");
+file_put_contents($sb . '/runtime/app/cache/config/system_config.php', "<?php\r\nreturn [];");
+file_put_contents($sb . '/runtime/app/cache/lang/zh_cn/lang.php', "<?php\r\nreturn [];");
+// 同目录下的非缓存文件、以及 runtime 的其它子目录，都不该被这一次清理碰
+file_put_contents($sb . '/runtime/app/cache/config/readme.txt', 'keep');
+file_put_contents($sb . '/runtime/session/sess_demo', 'keep');
+file_put_contents($sb . '/runtime/tree/dept.log', 'keep');
+
+$check('只清 runtime/app/cache 里的 .php，session/uploads/日志不动', null, function () use ($sb) {
+    $removed = Asset::clearConfigCache();
+    if ($removed !== 3) { throw new \Exception("应清 3 个缓存文件，实际 {$removed}"); }
+    foreach (['runtime/app/cache/config/admin_config.php', 'runtime/app/cache/config/system_config.php', 'runtime/app/cache/lang/zh_cn/lang.php'] as $gone) {
+        if (is_file($sb . '/' . $gone)) { throw new \Exception("没删掉：{$gone}"); }
+    }
+    foreach (['runtime/app/cache/config/readme.txt', 'runtime/session/sess_demo', 'runtime/tree/dept.log'] as $keep) {
+        if (!is_file($sb . '/' . $keep)) { throw new \Exception("误删：{$keep}（登录态或上传件被清掉是不可接受的）"); }
+    }
+});
+$check('没有缓存时返回 0（幂等，重复派发不会报错）', null, function () use ($sb) {
+    if (Asset::clearConfigCache() !== 0) { throw new \Exception('第二次调用仍报清理了文件'); }
+    xh_rrmdir($sb . '/runtime');
+    if (Asset::clearConfigCache() !== 0) { throw new \Exception('宿主没有 runtime 目录时不该报错或有返回值'); }
+});
+$check('clearCache 订到 post-autoload-dump 且实现在 Plugin 上', null, function () {
+    $events = Plugin::getSubscribedEvents();
+    $handler = $events[\Composer\Script\ScriptEvents::POST_AUTOLOAD_DUMP][0][0] ?? null;
+    if ($handler !== 'clearCache') { throw new \Exception('post-autoload-dump 未指向 clearCache，实际 ' . var_export($handler, true)); }
+    if (!method_exists(Plugin::class, 'clearCache')) { throw new \Exception('Plugin::clearCache 不存在'); }
+    if (!method_exists(Asset::class, 'clearConfigCache')) { throw new \Exception('Asset::clearConfigCache 不存在'); }
+});
+
 echo "\n静态不变量（工具方法只能经由 Path:: 调用）\n";
 
 // Path 的方法名全部来自活的类，新增方法不必改本测试

@@ -17,8 +17,8 @@ class ModuleCommand extends BaseCommand
         $this->setName('xqkeji:module')
             ->setAliases(['xq:module'])
             ->setDescription('创建模块')
-            ->addArgument('name', InputArgument::OPTIONAL, '模块名称或包名 (如: home 或 xqkeji/xq-app-home)')
-            ->addOption('path', 'p', InputOption::VALUE_REQUIRED, '本地路径（创建 composer 包模块时必须指定）')
+            ->addArgument('name', InputArgument::OPTIONAL, '模块名或包名 (如: home 或 xqkeji/xq-app-home)；带 -p 时可只写模块名，自动补成 xqkeji/xq-app-<模块名>')
+            ->addOption('path', 'p', InputOption::VALUE_REQUIRED, '包目录的父目录（包建在该目录/<包短名>/ 下）；创建 composer 包模块时必须指定')
             ->addOption('title', 't', InputOption::VALUE_REQUIRED, '模块中文名称（写入菜单与语言文件）')
             ->setHelp(<<<'EOF'
 创建新模块（本地 app/ 模块或 composer 包模块），建完自动设为当前模块
@@ -28,15 +28,19 @@ class ModuleCommand extends BaseCommand
   <comment># 本地模块 → 当前项目的 app/{模块名}/</comment>
   composer xqkeji:module home
 
-  <comment># composer 包模块：包名写法必须带 -p 指定包根目录，创建后自动软链接进 vendor</comment>
-  composer xqkeji:module xqkeji/xq-app-home -p F:/docker/code/php/
+  <comment># composer 包模块：-p 给包目录的父目录，包建在 该目录/xq-app-home/ 下</comment>
+  composer xqkeji:module xqkeji/xq-app-home -p F:/dnmmp/code/php
+
+  <comment># 只写模块名 + -p 也行，包名自动补全为 xqkeji/xq-app-home</comment>
+  composer xqkeji:module home -p F:/dnmmp/code/php -t 首页
 
   <comment># -t 中文名写入 menu.php 与 lang/zh_cn.php</comment>
-  composer xqkeji:module xqkeji/xq-app-edu -p F:/docker/code/php/ -t 教学
+  composer xqkeji:module xqkeji/xq-app-edu -p F:/dnmmp/code/php -t 教学
 
 <info>要点：</info>
 
   - 模块名只能是小写字母、数字、下划线；包名会提取模块名（xqkeji/xq-app-home → home）
+  - 包短名必须带 xq-app-（后台模块）或 xq-res-（资源包）前缀，否则插件不会把它登记为模块，缺前缀直接拒建
   - 短选项写法 -t值 / -t 值 / -t=值 / --title=值 等价，选项可放在任意位置
   - 包模块做好后要让它被宿主以本地路径安装，用 xqkeji:path（见该命令帮助）
 

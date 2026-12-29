@@ -27,7 +27,7 @@ class RemoveCommand extends BaseCommand
 <info>用法示例（xqkeji:* 与 xq:* 等价）：</info>
 
   composer xqkeji:remove xqkeji/xq-app-home
-  composer xqkeji:remove xqkeji/xq-app-home -p F:/docker/code/php   <comment># 顺带删本地包源码目录（危险操作）</comment>
+  composer xqkeji:remove xqkeji/xq-app-home -p F:/dnmmp/code/php   <comment># 顺带删本地包源码目录（危险操作）</comment>
   composer xqkeji:remove xqkeji/xq-app-home --force                 <comment># 常规确认不询问</comment>
 
 <info>要点：</info>

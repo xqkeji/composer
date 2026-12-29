@@ -1,6 +1,6 @@
 <?php
 return array (
-  'module' => 'demo',
+  'module' => 'demo2',
   'controller' => NULL,
   'mode' => NULL,
 );

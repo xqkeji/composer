@@ -72,7 +72,14 @@ class Module implements EventSubscriberInterface
      */
     public function createModule(string $name, ?string $targetPath = null, ?string $title = null): void
     {
-        // 判断模式
+        // 判断模式。-p 只在包模块形态下有意义，所以"给了 -p 却只写模块名"按包名推导，
+        // 不再像原先那样静默走本地分支、把路径丢掉建进宿主 app/。
+        if (strpos($name, '/') === false && $targetPath !== null && $targetPath !== '') {
+            $packageName = Path::packageName($name);
+            $this->io->write("<comment>只给了模块名 {$name} 与 -p：按家族约定推导包名 {$packageName}</comment>");
+            $this->createComposerModule($packageName, $targetPath, $title);
+            return;
+        }
         if (strpos($name, '/') !== false) {
             // composer 包模式
             $this->createComposerModule($name, $targetPath, $title);
@@ -81,29 +88,6 @@ class Module implements EventSubscriberInterface
             $this->createLocalModule($name, $title);
         }
     }
-
-    /**
-     * 显示使用说明
-     */
-    private function showUsage(): void
-    {
-        $this->io->write('<info>用法:</info>');
-        $this->io->write('  composer xqkeji:use <module_name>');
-        $this->io->write('  composer xqkeji:module <name>');
-        $this->io->write('  composer xqkeji:module <vendor/package>');
-        $this->io->write('  composer xqkeji:module <vendor/package> <target-path>');
-        $this->io->write('  composer xqkeji:controller <name>');
-        $this->io->write('  composer xqkeji:controller <name> <action>');
-        $this->io->write('');
-        $this->io->write('<info>示例:</info>');
-        $this->io->write('  composer xqkeji:use home');
-        $this->io->write('  composer xqkeji:module home');
-        $this->io->write('  composer xqkeji:module xqkeji/xq-app-home');
-        $this->io->write('  composer xqkeji:module xqkeji/xq-app-home F:/docker/code/php/');
-        $this->io->write('  composer xqkeji:controller home');
-        $this->io->write('  composer xqkeji:controller home add');
-    }
-
 
 
     /**
@@ -170,8 +154,9 @@ class Module implements EventSubscriberInterface
 
         // 强制指定本地路径
         if (empty($targetPath)) {
-            $this->io->write('<error>创建 composer 包模块必须指定本地路径</error>');
-            $this->io->write('<info>用法: composer xqkeji:module vendor/package /path/to/local</info>');
+            $this->io->write('<error>创建 composer 包模块必须指定包目录的父目录</error>');
+            $this->io->write('<info>用法: composer xqkeji:module vendor/package /path/to/parent</info>');
+            $this->io->write('<info>      只写模块名也行，会自动补包名: composer xqkeji:module home /path/to/parent</info>');
             return;
         }
 
@@ -181,6 +166,11 @@ class Module implements EventSubscriberInterface
         $moduleName = $package;
         if (strpos($package, 'xq-app-') === 0 || strpos($package, 'xq-res-') === 0) {
             $moduleName = substr($package, 7);
+        } else {
+            // 不带前缀的包形态上能过 isModuleName，但插件按 xq-app-/xq-res- 判定模块，
+            // 造出来的包不登记、不跑 extra 钩子（等于死包），在写任何文件之前就拒掉。
+            $this->io->write("<error>包短名应为 xq-app-（后台模块）或 xq-res-（资源包）前缀：\"{$package}\" 不会被插件登记为模块</error>");
+            return;
         }
 
         // 模块名即生成类的命名空间段与 config/composer.php 的键，须为合法标识符；
@@ -190,7 +180,7 @@ class Module implements EventSubscriberInterface
             return;
         }
 
-        // 在指定的本地路径创建包目录（如 F:\docker\code\php\xq-app-site）
+        // 在指定的本地路径创建包目录（-p 给父目录，包落在 父目录/xq-app-<模块名>/）
         $localPath = rtrim($targetPath, '/\\');
         $fullTargetPath = $localPath . DIRECTORY_SEPARATOR . $package;
 

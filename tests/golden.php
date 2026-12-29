@@ -146,6 +146,16 @@ $run('scope.php 与 acl 联动补登记', function ($io) use ($composer, $sb) {
     (new Controller($io, $composer))->createController('help', 'guest', 'auth', ['index'], false, '帮助', '');
 });
 
+// 12. 只给模块名 + -p：推导包名建到父目录，不再静默建进宿主 app/
+$run('xqkeji:module demo2 -p {PKG}', function ($io) use ($composer, $pkg) {
+    (new Module($io, $composer))->createModule('demo2', $pkg, '推导语义');
+});
+
+// 13. 缺 xq-app-/xq-res- 前缀的包名：拒建，父目录里不该出现包目录
+$run('xqkeji:module xqkeji/xq-tool-bad -p {PKG}', function ($io) use ($composer, $pkg) {
+    (new Module($io, $composer))->createModule('xqkeji/xq-tool-bad', $pkg, '拒建');
+});
+
 // ---------------- 快照与比对 ----------------
 $actual = xq_snapshot($sb, $root, $io->log, $pkg);
 ksort($actual);

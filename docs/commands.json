@@ -26,7 +26,7 @@
                     "name": "name",
                     "required": false,
                     "isArray": false,
-                    "description": "模块名称或包名 (如: home 或 xqkeji/xq-app-home)"
+                    "description": "模块名或包名 (如: home 或 xqkeji/xq-app-home)；带 -p 时可只写模块名，自动补成 xqkeji/xq-app-<模块名>"
                 }
             ],
             "options": [
@@ -36,7 +36,7 @@
                     "acceptValue": true,
                     "valueMode": "required",
                     "isArray": false,
-                    "description": "本地路径（创建 composer 包模块时必须指定）"
+                    "description": "包目录的父目录（包建在该目录/<包短名>/ 下）；创建 composer 包模块时必须指定"
                 },
                 {
                     "name": "title",
@@ -47,7 +47,7 @@
                     "description": "模块中文名称（写入菜单与语言文件）"
                 }
             ],
-            "help": "创建新模块（本地 app/ 模块或 composer 包模块），建完自动设为当前模块\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  <comment># 本地模块 → 当前项目的 app/{模块名}/</comment>\n  composer xqkeji:module home\n\n  <comment># composer 包模块：包名写法必须带 -p 指定包根目录，创建后自动软链接进 vendor</comment>\n  composer xqkeji:module xqkeji/xq-app-home -p F:/docker/code/php/\n\n  <comment># -t 中文名写入 menu.php 与 lang/zh_cn.php</comment>\n  composer xqkeji:module xqkeji/xq-app-edu -p F:/docker/code/php/ -t 教学\n\n<info>要点：</info>\n\n  - 模块名只能是小写字母、数字、下划线；包名会提取模块名（xqkeji/xq-app-home → home）\n  - 短选项写法 -t值 / -t 值 / -t=值 / --title=值 等价，选项可放在任意位置\n  - 包模块做好后要让它被宿主以本地路径安装，用 xqkeji:path（见该命令帮助）\n"
+            "help": "创建新模块（本地 app/ 模块或 composer 包模块），建完自动设为当前模块\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  <comment># 本地模块 → 当前项目的 app/{模块名}/</comment>\n  composer xqkeji:module home\n\n  <comment># composer 包模块：-p 给包目录的父目录，包建在 该目录/xq-app-home/ 下</comment>\n  composer xqkeji:module xqkeji/xq-app-home -p F:/dnmmp/code/php\n\n  <comment># 只写模块名 + -p 也行，包名自动补全为 xqkeji/xq-app-home</comment>\n  composer xqkeji:module home -p F:/dnmmp/code/php -t 首页\n\n  <comment># -t 中文名写入 menu.php 与 lang/zh_cn.php</comment>\n  composer xqkeji:module xqkeji/xq-app-edu -p F:/dnmmp/code/php -t 教学\n\n<info>要点：</info>\n\n  - 模块名只能是小写字母、数字、下划线；包名会提取模块名（xqkeji/xq-app-home → home）\n  - 包短名必须带 xq-app-（后台模块）或 xq-res-（资源包）前缀，否则插件不会把它登记为模块，缺前缀直接拒建\n  - 短选项写法 -t值 / -t 值 / -t=值 / --title=值 等价，选项可放在任意位置\n  - 包模块做好后要让它被宿主以本地路径安装，用 xqkeji:path（见该命令帮助）\n"
         },
         {
             "name": "xqkeji:controller",
@@ -192,7 +192,7 @@
                     "description": "动作中文名称（写入语言文件，如：批量删除）"
                 }
             ],
-            "help": "创建控制器动作类（动作名与中文名写入语言文件，动作键并入 acl）\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  <comment># 动作建在【当前控制器】下，先切模块与控制器</comment>\n  composer xqkeji:use home\n  composer xqkeji:use user_type -c\n\n  composer xqkeji:action add\n  composer xqkeji:action b_close -t 批量关闭      <comment># -t 写 title/success/failed/auth 四条语言键</comment>\n  composer xqkeji:action admin                    <comment># 会交互式问默认排序 $order 与默认查询条件 $conditions</comment>\n\n<info>要点：</info>\n\n  - 预定义动作名统一小写、大小写不敏感（add / Add / ADD 等价）：命中后继承\n    xqkeji\\mvc\\action\\ 下对应基类并生成【空类体】，行为全由基类提供（不要重写 run()）\n  - 未收录的自定义动作名继承 xqkeji\\mvc\\Action，需自行实现 run()，动作名保持原样不规范化\n  - 类文件始终是大驼峰：add → Add.php；名含 _ 或 - 时第一段作子目录（b_close → b/Close.php、change_password → change/Password.php）\n  - 预定义动作全表、$order/$conditions 的交互与非交互行为见仓库 AGENTS.md\n"
+            "help": "创建控制器动作类（动作名与中文名写入语言文件，动作键并入 acl）\r\n\r\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\r\n\r\n  <comment># 动作建在【当前控制器】下，先切模块与控制器</comment>\r\n  composer xqkeji:use home\r\n  composer xqkeji:use user_type -c\r\n\r\n  composer xqkeji:action add\r\n  composer xqkeji:action b_close -t 批量关闭      <comment># -t 写 title/success/failed/auth 四条语言键</comment>\r\n  composer xqkeji:action admin                    <comment># 会交互式问默认排序 $order 与默认查询条件 $conditions</comment>\r\n\r\n<info>要点：</info>\r\n\r\n  - 预定义动作名统一小写、大小写不敏感（add / Add / ADD 等价）：命中后继承\r\n    xqkeji\\mvc\\action\\ 下对应基类并生成【空类体】，行为全由基类提供（不要重写 run()）\r\n  - 未收录的自定义动作名继承 xqkeji\\mvc\\Action，需自行实现 run()，动作名保持原样不规范化\r\n  - 类文件始终是大驼峰：add → Add.php；名含 _ 或 - 时第一段作子目录（b_close → b/Close.php、change_password → change/Password.php）\r\n  - 预定义动作全表、$order/$conditions 的交互与非交互行为见仓库 AGENTS.md\r\n"
         },
         {
             "name": "xqkeji:remove",
@@ -227,7 +227,7 @@
                     "description": "强制删除，不询问确认"
                 }
             ],
-            "help": "删除 composer 包模块（清掉它在宿主与本地留下的全部痕迹）\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  composer xqkeji:remove xqkeji/xq-app-home\n  composer xqkeji:remove xqkeji/xq-app-home -p F:/docker/code/php   <comment># 顺带删本地包源码目录（危险操作）</comment>\n  composer xqkeji:remove xqkeji/xq-app-home --force                 <comment># 常规确认不询问</comment>\n\n<info>要点：</info>\n\n  - 清理四处：宿主 composer.json 的 require 与 path repository、config/composer.php 的\n    模块映射、vendor 里的软链接（composer remove 只清 require 和 vendor 包本体）\n  - 带 -p 时先核对那个目录里 composer.json 的包名，匹配才删目录；不匹配只警告并要求单独确认，这条安全确认 --force 也跳不过\n"
+            "help": "删除 composer 包模块（清掉它在宿主与本地留下的全部痕迹）\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  composer xqkeji:remove xqkeji/xq-app-home\n  composer xqkeji:remove xqkeji/xq-app-home -p F:/dnmmp/code/php   <comment># 顺带删本地包源码目录（危险操作）</comment>\n  composer xqkeji:remove xqkeji/xq-app-home --force                 <comment># 常规确认不询问</comment>\n\n<info>要点：</info>\n\n  - 清理四处：宿主 composer.json 的 require 与 path repository、config/composer.php 的\n    模块映射、vendor 里的软链接（composer remove 只清 require 和 vendor 包本体）\n  - 带 -p 时先核对那个目录里 composer.json 的包名，匹配才删目录；不匹配只警告并要求单独确认，这条安全确认 --force 也跳不过\n"
         },
         {
             "name": "xqkeji:model",
@@ -245,7 +245,7 @@
                 }
             ],
             "options": [],
-            "help": "创建模型类（当前模块的 model/{Class}.php，继承 xqkeji\\mvc\\model\\Model）\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  composer xqkeji:use -- edu\n  composer xqkeji:model user_type     <comment># user_type / UserType 等价，自动转大驼峰</comment>\n\n<info>要点：</info>\n\n  - 建在【当前模块】的 model/ 目录下，先 xqkeji:use 切到目标模块\n  - 产物是 namespace app\\{模块}\\model 下继承 Model 的【空子类】，字段与方法按框架约定由基类提供\n  - 模型名只能字母开头 + 字母/数字/下划线；同名文件已存在会报错，不覆盖\n"
+            "help": "创建模型类（当前模块的 model/{Class}.php，继承 xqkeji\\mvc\\model\\Model）\r\n\r\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\r\n\r\n  composer xqkeji:use -- edu\r\n  composer xqkeji:model user_type     <comment># user_type / UserType 等价，自动转大驼峰</comment>\r\n\r\n<info>要点：</info>\r\n\r\n  - 建在【当前模块】的 model/ 目录下，先 xqkeji:use 切到目标模块\r\n  - 产物是 namespace app\\{模块}\\model 下继承 Model 的【空子类】，字段与方法按框架约定由基类提供\r\n  - 模型名只能字母开头 + 字母/数字/下划线；同名文件已存在会报错，不覆盖\r\n"
         },
         {
             "name": "xqkeji:form",
@@ -312,7 +312,7 @@
                     "description": "从【已存在】的表单按编号删除元素引用（可逗号分隔如 2,5.1），只动 $el 那一行文本"
                 }
             ],
-            "help": "创建表单类（表单 + 元素），建完自动切到表单模式\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  <comment># 表单建在【当前模块】的 form/ 下，先切模块</comment>\n  composer xqkeji:use -- edu\n\n  <comment># 建表单：-e 可多次使用也可逗号分隔；只给 -e 不带值则交互循环逐个加元素</comment>\n  composer xqkeji:form User -e Username,Password,Email\n  composer xqkeji:form User -e\n\n  <comment># select_ 前缀元素免选类型，生成继承 SelectModel 的空子类（蛇形 select_dept / 驼峰 SelectDept 均可）</comment>\n  composer xqkeji:form Article -e title,select_dept,SelectStatus\n\n  <comment># Tab 表单（继承 TabForm）：-b 开一个分组，其后的 -e 归它；-g 之后为 Tab 之外的全局元素</comment>\n  composer xqkeji:form User -b \"基本信息\" -e username -e password -b \"授权信息\" -e auth -g -e submit_reset\n\n  <comment># 搜索表单（继承 SearchForm，GET 提交）：会问【搜索字段/操作】，也可 -e \"元素=字段,op\" 内联免交互</comment>\n  composer xqkeji:form UserSearch -s -e \"SearchKey=username|fullname,like\" -e Status,SearchSubmit\n\n  <comment># 对【已存在】的表单：-a 交互追加元素、-r 按编号删引用（2,5.1 = 第 2 条与第 5 个 Tab 内的第 1 条）</comment>\n  composer xqkeji:form User -a\n  composer xqkeji:form User -r\n\n<info>要点：</info>\n\n  - 表单名与元素名自动转大驼峰；元素在 base 已存在引用为 @Name，在本模块为 ~Name\n  - 带 -e 时末元素名不含 submit 会询问追加按钮：普通表单 @SubmitReset，搜索表单 -s 为 @SearchSubmit（Tab 表单不处理）\n  - -s 的输入元素统一套 '@search' 模板；select_ 元素的默认搜索字段去掉 select_ 再补 _id（select_section → section_id）\n  - -s 与 -b/-g 互斥；-r 与 -e/-b/-g/-a/-s 互斥\n  - 完整规则（xq-s- 规格与操作符别名、@search 的新建/复用两种写法、Tab 命名、-r 的元素文件清理）见仓库 AGENTS.md\n"
+            "help": "创建表单类（表单 + 元素），建完自动切到表单模式\r\n\r\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\r\n\r\n  <comment># 表单建在【当前模块】的 form/ 下，先切模块</comment>\r\n  composer xqkeji:use -- edu\r\n\r\n  <comment># 建表单：-e 可多次使用也可逗号分隔；只给 -e 不带值则交互循环逐个加元素</comment>\r\n  composer xqkeji:form User -e Username,Password,Email\r\n  composer xqkeji:form User -e\r\n\r\n  <comment># select_ 前缀元素免选类型，生成继承 SelectModel 的空子类（蛇形 select_dept / 驼峰 SelectDept 均可）</comment>\r\n  composer xqkeji:form Article -e title,select_dept,SelectStatus\r\n\r\n  <comment># Tab 表单（继承 TabForm）：-b 开一个分组，其后的 -e 归它；-g 之后为 Tab 之外的全局元素</comment>\r\n  composer xqkeji:form User -b \"基本信息\" -e username -e password -b \"授权信息\" -e auth -g -e submit_reset\r\n\r\n  <comment># 搜索表单（继承 SearchForm，GET 提交）：会问【搜索字段/操作】，也可 -e \"元素=字段,op\" 内联免交互</comment>\r\n  composer xqkeji:form UserSearch -s -e \"SearchKey=username|fullname,like\" -e Status,SearchSubmit\r\n\r\n  <comment># 对【已存在】的表单：-a 交互追加元素、-r 按编号删引用（2,5.1 = 第 2 条与第 5 个 Tab 内的第 1 条）</comment>\r\n  composer xqkeji:form User -a\r\n  composer xqkeji:form User -r\r\n\r\n<info>要点：</info>\r\n\r\n  - 表单名与元素名自动转大驼峰；元素在 base 已存在引用为 @Name，在本模块为 ~Name\r\n  - 带 -e 时末元素名不含 submit 会询问追加按钮：普通表单 @SubmitReset，搜索表单 -s 为 @SearchSubmit（Tab 表单不处理）\r\n  - -s 的输入元素统一套 '@search' 模板；select_ 元素的默认搜索字段去掉 select_ 再补 _id（select_section → section_id）\r\n  - -s 与 -b/-g 互斥；-r 与 -e/-b/-g/-a/-s 互斥\r\n  - 完整规则（xq-s- 规格与操作符别名、@search 的新建/复用两种写法、Tab 命名、-r 的元素文件清理）见仓库 AGENTS.md\r\n"
         },
         {
             "name": "xqkeji:table",
@@ -583,7 +583,7 @@
                     "description": "完全不做版本别名：宿主 require 写 *，也不动本地包"
                 }
             ],
-            "help": "将 composer 包注册为本地路径包（path 仓库），改本地源码即时生效\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  <comment># 默认建链接并自动安装/更新（相对路径与绝对路径均可）</comment>\n  composer xqkeji:path xqkeji/composer F:/docker/code/php/composer\n  composer xqkeji:path xqkeji/xq-app-content ../xq-app-content\n\n  <comment># 装副本（改完源码要重跑本命令同步）/ 只改 composer.json / 强制走 require</comment>\n  composer xqkeji:path xqkeji/composer ../composer --copy\n  composer xqkeji:path xqkeji/composer ../composer --no-update\n  composer xqkeji:path xqkeji/composer ../composer --require\n\n  <comment># 版本别名的落点：默认写宿主 require 的内联别名；--local-alias 改写入本地包；--no-alias 完全不写</comment>\n  composer xqkeji:path xqkeji/composer ../composer --local-alias\n  composer xqkeji:path xqkeji/composer ../composer --no-alias\n\n<info>要点：</info>\n\n  - 写两处宿主配置：repositories 的 path 条目（本次排在最前，沿用宿主原有的数组/对象形式）\n    与 require 约束；并兜底 minimum-stability: dev + prefer-stable: true，\n    本地包 type 为 composer-plugin 时自动放行 allow-plugins\n  - 建链还是复制完全交给 Composer（只写仓库项的 options.symlink）：\n    Windows 建 junction，普通权限即可，不需要开发者模式或管理员\n  - 看安装日志判断结果：Junctioning/Symlinking from = 链接建成；\n    Mirroring from = 走了复制（查 options.symlink 或环境变量 COMPOSER_MIRROR_PATH_REPOS）；\n    Extracting archive = 输给别的源\n  - 本地包没有 version 字段时报的是 dev-<分支>，会被其它包的 ^x 稳定约束卡住；\n    默认把别名写进【宿主】require 的 \"dev-<分支> as <系列>.x-dev\"，本地包文件零改动\n  - 装完校验 vendor/{包} 是否真指向本地目录，没指向就自动跑换来源阶梯\n    （update → reinstall →（包没装才）require → 删 vendor 目录 + install → 空提交换 reference），\n    每步复查、链上就返回；不用 composer remove\n  - 阶梯每步为什么必要、系列号与分支名的取值顺序见仓库 AGENTS.md\n"
+            "help": "将 composer 包注册为本地路径包（path 仓库），改本地源码即时生效\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  <comment># 默认建链接并自动安装/更新（相对路径与绝对路径均可）</comment>\n  composer xqkeji:path xqkeji/composer F:/dnmmp/code/php/composer\n  composer xqkeji:path xqkeji/xq-app-content ../xq-app-content\n\n  <comment># 装副本（改完源码要重跑本命令同步）/ 只改 composer.json / 强制走 require</comment>\n  composer xqkeji:path xqkeji/composer ../composer --copy\n  composer xqkeji:path xqkeji/composer ../composer --no-update\n  composer xqkeji:path xqkeji/composer ../composer --require\n\n  <comment># 版本别名的落点：默认写宿主 require 的内联别名；--local-alias 改写入本地包；--no-alias 完全不写</comment>\n  composer xqkeji:path xqkeji/composer ../composer --local-alias\n  composer xqkeji:path xqkeji/composer ../composer --no-alias\n\n<info>要点：</info>\n\n  - 写两处宿主配置：repositories 的 path 条目（本次排在最前，沿用宿主原有的数组/对象形式）\n    与 require 约束；并兜底 minimum-stability: dev + prefer-stable: true，\n    本地包 type 为 composer-plugin 时自动放行 allow-plugins\n  - 建链还是复制完全交给 Composer（只写仓库项的 options.symlink）：\n    Windows 建 junction，普通权限即可，不需要开发者模式或管理员\n  - 看安装日志判断结果：Junctioning/Symlinking from = 链接建成；\n    Mirroring from = 走了复制（查 options.symlink 或环境变量 COMPOSER_MIRROR_PATH_REPOS）；\n    Extracting archive = 输给别的源\n  - 本地包没有 version 字段时报的是 dev-<分支>，会被其它包的 ^x 稳定约束卡住；\n    默认把别名写进【宿主】require 的 \"dev-<分支> as <系列>.x-dev\"，本地包文件零改动\n  - 装完校验 vendor/{包} 是否真指向本地目录，没指向就自动跑换来源阶梯\n    （update → reinstall →（包没装才）require → 删 vendor 目录 + install → 空提交换 reference），\n    每步复查、链上就返回；不用 composer remove\n  - 阶梯每步为什么必要、系列号与分支名的取值顺序见仓库 AGENTS.md\n"
         },
         {
             "name": "xqkeji:doc",
@@ -603,7 +603,7 @@
                     "description": "输出目录（默认为插件仓库根下的 docs/）"
                 }
             ],
-            "help": "反射导出全部 xqkeji:* 命令的定义为 docs/commands.json + docs/commands.md\n\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\n\n  composer xqkeji:doc                 <comment># 输出到本插件仓库根的 docs/</comment>\n  composer xqkeji:doc -o ../docs      <comment># 指定输出目录</comment>\n\n<info>要点：</info>\n\n  - 数据取自各命令【活的】 configure()（name/description/arguments/options/help），改完命令重跑一次即刷新，不要手工编辑 docs/\n  - 自动过滤 Console 全局选项（--help / --quiet / --verbose / --version / --ansi / --no-ansi / --no-interaction）\n  - 默认输出目录由本文件位置定位到插件仓库根，与在哪个工程里运行无关\n"
+            "help": "反射导出全部 xqkeji:* 命令的定义为 docs/commands.json + docs/commands.md\r\n\r\n<info>用法示例（xqkeji:* 与 xq:* 等价）：</info>\r\n\r\n  composer xqkeji:doc                 <comment># 输出到本插件仓库根的 docs/</comment>\r\n  composer xqkeji:doc -o ../docs      <comment># 指定输出目录</comment>\r\n\r\n<info>要点：</info>\r\n\r\n  - 数据取自各命令【活的】 configure()（name/description/arguments/options/help），改完命令重跑一次即刷新，不要手工编辑 docs/\r\n  - 自动过滤 Console 全局选项（--help / --quiet / --verbose / --version / --ansi / --no-ansi / --no-interaction）\r\n  - 默认输出目录由本文件位置定位到插件仓库根，与在哪个工程里运行无关\r\n"
         }
     ]
 }

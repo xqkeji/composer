@@ -238,3 +238,48 @@
 ✓ 已写入语言配置（覆盖）: demo module help => 帮助
 ⊘ 未创建控制器文件（使用虚拟控制器），如需实体文件请加 -f/--file
 ✓ 已更新 ACL 配置: {SB}\app\demo\config\acl.php
+只给了模块名 demo2 与 -p：按家族约定推导包名 xqkeji/xq-app-demo2
+✓ 已更新包的 composer.json
+✓ 已更新语言配置（模块名称）: {PKG}\xq-app-demo2\src\lang\zh_cn.php
+✓ 已更新菜单配置（模块名称）: {PKG}\xq-app-demo2\src\config\menu.php
+✓ 已更新项目的 composer.json，添加了 path repository
+✓ Composer 包模块 'xqkeji/xq-app-demo2' 已成功创建: {PKG}\xq-app-demo2
+已生成的目录结构:
+  .gitignore
+  LICENSE
+  README.md
+  composer.json
+  src
+    config
+      acl.php
+      container.php
+      event.php
+      menu.php
+      param.php
+      router.php
+      scope.php
+    controller
+      Index.php
+    event
+      .gitkeep
+    form
+      element
+        .gitkeep
+      template
+        .gitkeep
+      validator
+        .gitkeep
+    lang
+      zh_cn.php
+    model
+      .gitkeep
+    table
+      element
+        .gitkeep
+      template
+        .gitkeep
+    view
+      .gitkeep
+✓ 已创建 junction: {SB}\vendor\xqkeji\xq-app-demo2 -> {PKG}\xq-app-demo2
+✓ 已更新 config/composer.php 配置
+包短名应为 xq-app-（后台模块）或 xq-res-（资源包）前缀："xq-tool-bad" 不会被插件登记为模块

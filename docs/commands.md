@@ -58,13 +58,13 @@
 
 | 名称 | 必填 | 数组 | 说明 |
 | --- | --- | --- | --- |
-| `name` | 否 | 否 | 模块名称或包名 (如: home 或 xqkeji/xq-app-home) |
+| `name` | 否 | 否 | 模块名或包名 (如: home 或 xqkeji/xq-app-home)；带 -p 时可只写模块名，自动补成 xqkeji/xq-app-<模块名> |
 
 ### 选项
 
 | 选项 | 短名 | 取值 | 数组 | 说明 |
 | --- | --- | --- | --- | --- |
-| `--path` | -p | 需要值 | 否 | 本地路径（创建 composer 包模块时必须指定） |
+| `--path` | -p | 需要值 | 否 | 包目录的父目录（包建在该目录/<包短名>/ 下）；创建 composer 包模块时必须指定 |
 | `--title` | -t | 需要值 | 否 | 模块中文名称（写入菜单与语言文件） |
 
 ### 帮助 / 示例
@@ -77,15 +77,19 @@
   # 本地模块 → 当前项目的 app/{模块名}/
   composer xqkeji:module home
 
-  # composer 包模块：包名写法必须带 -p 指定包根目录，创建后自动软链接进 vendor
-  composer xqkeji:module xqkeji/xq-app-home -p F:/docker/code/php/
+  # composer 包模块：-p 给包目录的父目录，包建在 该目录/xq-app-home/ 下
+  composer xqkeji:module xqkeji/xq-app-home -p F:/dnmmp/code/php
+
+  # 只写模块名 + -p 也行，包名自动补全为 xqkeji/xq-app-home
+  composer xqkeji:module home -p F:/dnmmp/code/php -t 首页
 
   # -t 中文名写入 menu.php 与 lang/zh_cn.php
-  composer xqkeji:module xqkeji/xq-app-edu -p F:/docker/code/php/ -t 教学
+  composer xqkeji:module xqkeji/xq-app-edu -p F:/dnmmp/code/php -t 教学
 
 要点：
 
   - 模块名只能是小写字母、数字、下划线；包名会提取模块名（xqkeji/xq-app-home → home）
+  - 包短名必须带 xq-app-（后台模块）或 xq-res-（资源包）前缀，否则插件不会把它登记为模块，缺前缀直接拒建
   - 短选项写法 -t值 / -t 值 / -t=值 / --title=值 等价，选项可放在任意位置
   - 包模块做好后要让它被宿主以本地路径安装，用 xqkeji:path（见该命令帮助）
 ```
@@ -256,7 +260,7 @@
 用法示例（xqkeji:* 与 xq:* 等价）：
 
   composer xqkeji:remove xqkeji/xq-app-home
-  composer xqkeji:remove xqkeji/xq-app-home -p F:/docker/code/php   # 顺带删本地包源码目录（危险操作）
+  composer xqkeji:remove xqkeji/xq-app-home -p F:/dnmmp/code/php   # 顺带删本地包源码目录（危险操作）
   composer xqkeji:remove xqkeji/xq-app-home --force                 # 常规确认不询问
 
 要点：
@@ -525,7 +529,7 @@
 用法示例（xqkeji:* 与 xq:* 等价）：
 
   # 默认建链接并自动安装/更新（相对路径与绝对路径均可）
-  composer xqkeji:path xqkeji/composer F:/docker/code/php/composer
+  composer xqkeji:path xqkeji/composer F:/dnmmp/code/php/composer
   composer xqkeji:path xqkeji/xq-app-content ../xq-app-content
 
   # 装副本（改完源码要重跑本命令同步）/ 只改 composer.json / 强制走 require

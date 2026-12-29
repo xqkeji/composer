@@ -34,7 +34,7 @@ module → controller → form / table → element
 ## Commands (one-liners; full args in docs/commands.json)
 
 - `xqkeji:use <name> [-m|-c|-f|-T]` — switch current module/controller, or set form/table mode.
-- `xqkeji:module <name> [-p path] [-t 中文名]` — create/register a module.
+- `xqkeji:module <name> [-p parent-dir] [-t 中文名]` — create/register a module. Without `-p` → local `app/<name>/`. With `-p` → composer package module created at `<parent-dir>/<pkg-short-name>`; a bare `<name>` is auto-expanded to `xqkeji/xq-app-<name>`. Package short names must start with `xq-app-` or `xq-res-` (anything else is refused — the plugin only registers those prefixes as modules).
 - `xqkeji:controller <name> [-e entry] [-a auth|login] [-A actions] [-t 中文名] [-f]` — create controller + init acl/menu/lang.
 - `xqkeji:model <name>` — create model class.
 - `xqkeji:action <name> [-t 中文名]` — create controller action class.

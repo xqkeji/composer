@@ -126,6 +126,16 @@ class Path
     }
 
     /**
+     * 模块名 → 官方包名：包短名必须带 xq-app-（后台模块）前缀，插件按这个前缀判定模块
+     * （见 Plugin 的 str_starts_with($name,'xq-app-')），vendor 全家族只有 xqkeji 一个取值。
+     * 与 Context::normalizeModuleName（包名 → 模块名）是反向配对。
+     */
+    public static function packageName(string $moduleName) : string
+    {
+        return 'xqkeji/xq-app-' . $moduleName;
+    }
+
+    /**
      * 可作为 PHP 命名空间段的模块名形态：小写字母开头，仅小写字母、数字与下划线。
      * 比 isIdentifier 严（不许连字符、不许大写）：登记侧宽松是为了不破坏既有安装的模块映射，
      * 但生成类文件的 namespace 段一旦带连字符就是非法 PHP（`namespace xqkeji\app\edu-old\form;`）。

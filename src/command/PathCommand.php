@@ -34,7 +34,7 @@ class PathCommand extends BaseCommand
 <info>用法示例（xqkeji:* 与 xq:* 等价）：</info>
 
   <comment># 默认建链接并自动安装/更新（相对路径与绝对路径均可）</comment>
-  composer xqkeji:path xqkeji/composer F:/docker/code/php/composer
+  composer xqkeji:path xqkeji/composer F:/dnmmp/code/php/composer
   composer xqkeji:path xqkeji/xq-app-content ../xq-app-content
 
   <comment># 装副本（改完源码要重跑本命令同步）/ 只改 composer.json / 强制走 require</comment>

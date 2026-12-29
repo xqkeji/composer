@@ -3,6 +3,12 @@
 按版本记录本项目的变更，新版本在上。
 段落由 `bin/release.sh` 在打标签时按提交记录自动生成，需要补充说明可以直接改这个文件。
 
+## 1.2.38 - 2026-12-29
+
+### 修复
+
+- 本地联调包（path 仓库）自带的 extra 钩子不再被信任根误拒 —— xqkeji:path 把包装成 vendor/xqkeji/<包> 的一条联接，Composer 按联接路径 autoload 后 ReflectionClass::getFileName() 给的是联接落地后的开发树路径… (`82568cd`)
+
 ## 1.2.37 - 2026-12-29
 
 ### 新增

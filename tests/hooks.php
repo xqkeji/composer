@@ -28,6 +28,26 @@ file_put_contents($sb . '/vendor/xqkeji/xq-app-demo/src/Hook.php',
 // 命名空间伪装：声明 xqkeji\ 前缀但代码落在 vendor/evil 下
 file_put_contents($sb . '/vendor/evil/spoof/src/Spoof.php',
     "<?php\r\nnamespace xqkeji\\spoof;\r\nclass Spoof\r\n{\r\n    public static function run()\r\n    {\r\n    }\r\n}\r\n");
+// xqkeji:path 登记的本地联调包：vendor/xqkeji/<包> 是指向沙箱外开发树的联接，
+// 已加载类的定义文件解析到开发树（xq-app-home 的 postInstall 就是这么被误拒的）
+$devRoot = $sb . '-dev';
+if (is_dir($devRoot)) { xh_rrmdir($devRoot); }
+@mkdir($devRoot . '/xq-app-link/src', 0777, true);
+file_put_contents($devRoot . '/xq-app-link/src/Linked.php',
+    "<?php\r\nnamespace xqkeji\\app\\linked;\r\nclass Linked\r\n{\r\n    public static function run()\r\n    {\r\n    }\r\n}\r\n");
+// 对照：同样经联接，但链接本身不在 vendor/xqkeji 下 → 仍须拒
+@mkdir($sb . '/vendor/other', 0777, true);
+@mkdir($devRoot . '/xq-app-outside/src', 0777, true);
+file_put_contents($devRoot . '/xq-app-outside/src/Out.php',
+    "<?php\r\nnamespace xqkeji\\app\\outside;\r\nclass Out\r\n{\r\n    public static function run()\r\n    {\r\n    }\r\n}\r\n");
+if (is_dir($sb . '/vendor/xqkeji/xq-app-link')) { @unlink($sb . '/vendor/xqkeji/xq-app-link') || @rmdir($sb . '/vendor/xqkeji/xq-app-link'); }
+if (is_dir($sb . '/vendor/other/xq-app-outside')) { @unlink($sb . '/vendor/other/xq-app-outside') || @rmdir($sb . '/vendor/other/xq-app-outside'); }
+$linked = xh_mklink($devRoot . '/xq-app-link', $sb . '/vendor/xqkeji/xq-app-link');
+if ($linked) { require $sb . '/vendor/xqkeji/xq-app-link/src/Linked.php'; }
+$linkedOut = xh_mklink($devRoot . '/xq-app-outside', $sb . '/vendor/other/xq-app-outside');
+if ($linkedOut) {
+    require $sb . '/vendor/other/xq-app-outside/src/Out.php';
+}
 \Composer\Factory::$composerFile = $sb . '/composer.json';
 
 spl_autoload_register(function ($class) use ($srcDir) {
@@ -85,6 +105,18 @@ $check('官方类 Asset::assertAssetScope 放行并执行', null, $hook(['xqkeji
 $check('cmd 不是 [类, 方法] 形态', '非法的钩子定义', $hook(['xqkeji\\composer\\Asset']));
 $check('命名空间伪装、文件在 vendor/evil 下的类', '被安全策略拒绝的钩子调用', $hook(['xqkeji\\spoof\\Spoof', 'run']));
 $check('正在安装包内的类（autoload 未刷新，按包目录包含）', null, $hook(['xqkeji\\app\\demo\\Hook', 'run']));
+// 本地联调包（path 仓库 = vendor/xqkeji 下的联接）：类已加载且定义文件解析到开发树，须放行；
+// 同一条联接若不在 vendor/xqkeji 下，仍须拒——多出来的可信根只来自官方包目录本身。
+if ($linked) {
+    $check('vendor/xqkeji 下的联接指向开发树，其已加载类放行', null, $hook(['xqkeji\\app\\linked\\Linked', 'run']));
+} else {
+    echo "  - 跳过（本机建不了目录链接）：vendor/xqkeji 下的联接放行\n";
+}
+if ($linkedOut) {
+    $check('联接不在 vendor/xqkeji 下（vendor/other）仍拒', '被安全策略拒绝的钩子调用', $hook(['xqkeji\\app\\outside\\Out', 'run']));
+} else {
+    echo "  - 跳过（本机建不了目录链接）：vendor/other 联接仍拒\n";
+}
 $check('类名里带 .. 的包内类', '被安全策略拒绝的钩子调用', $hook(['xqkeji\\app\\demo\\..\\..\\..\\evil\\Bad', 'run']));
 $check('param 先收进项目根，再按 Asset 作用域判定', 'Asset 操作被拒绝', $hook(['xqkeji\\composer\\Asset', 'assertAssetScope'], ['config/app.php']));
 
@@ -252,12 +284,31 @@ function xh_short(string $file, string $root): string
     return str_replace([str_replace('\\', '/', $root) . '/src/', '\\'], ['', '/'], str_replace('\\', '/', $file));
 }
 
-function xh_rrmdir(string $dir): void
+function xh_rrmdir(string $dir, ?string $base = null): void
 {
+    $base = $base ?? realpath($dir);
     foreach (scandir($dir) ?: [] as $e) {
         if ($e === '.' || $e === '..') { continue; }
         $p = $dir . '/' . $e;
-        is_dir($p) && !is_link($p) ? xh_rrmdir($p) : @unlink($p);
+        if (is_dir($p) && !xh_escapes($p, $base)) { xh_rrmdir($p, $base); }
+        else { @unlink($p) || @rmdir($p); }   // 联接/符号链接：只删链接本身（unlink 对 Windows 联接无效，走 rmdir）
     }
     @rmdir($dir);
+}
+
+/** 链接指向沙箱外（Windows 联接不算 is_link，故比 realpath）——递归删会连带删掉真实目录 */
+function xh_escapes(string $p, ?string $base): bool
+{
+    if (is_link($p)) { return true; }
+    $r = realpath($p);
+    return $r !== false && $base !== null && stripos($r, $base . DIRECTORY_SEPARATOR) !== 0;
+}
+
+/** 造一条目录链接：POSIX 用 symlink，Windows 用 mklink /J（联接不需要管理员权限，且 PHP 视其为普通目录） */
+function xh_mklink(string $target, string $link): bool
+{
+    if (@symlink($target, $link)) { return true; }
+    $win = static function (string $p): string { return str_replace('/', '\\', $p); };
+    @exec('cmd /c mklink /J "' . $win($link) . '" "' . $win($target) . '" >nul 2>&1', $out, $rc);
+    return $rc === 0 && is_dir($link);
 }

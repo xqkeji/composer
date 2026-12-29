@@ -339,6 +339,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     /**
      * 已加载类的定义文件是否位于官方代码目录内：
      *  - vendor/xqkeji/ 下（正常安装的官方包，含跨官方包调用）；或
+     *  - 官方包目录经联接后的真实落点（xqkeji:path 登记的本地联调包）；或
      *  - 本插件自身源码目录（path 仓库 / 开发环境下加载）。
      * 命名空间可伪装，但文件真实落点不可——故以 realpath 比对为准。
      */
@@ -355,6 +356,20 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         if($vendorXq !== false)
         {
             $roots[]=$vendorXq;
+            // xqkeji:path 把本地包装成 vendor/xqkeji/<包> 的一条联接，指向开发者自己的树。
+            // Reflection 报出来的定义文件是联接落地后的路径，只拿 vendor/xqkeji 比对必然落空，
+            // 于是本地联调包自带的 extra.post-package-* 钩子恒被拒（未加载那条分支走
+            // packageClassFile，两侧都 realpath 过，所以没这个毛病）。
+            // 把这些目录自身的真实落点也列为可信根不放宽边界：能在 vendor/xqkeji 下建联接，
+            // 前提是已有该目录的写权限，而那本身就等同于直接改官方包文件。
+            foreach(glob($vendorXq.DIRECTORY_SEPARATOR.'*') ?: [] as $child)
+            {
+                $real=realpath($child);
+                if($real !== false)
+                {
+                    $roots[]=$real;
+                }
+            }
         }
         // 插件自身源码目录：不能用 __DIR__，本文件被 Composer 以临时类名 eval 出来时
         // （插件自更新那一次运行）__DIR__ 指向的是 Composer 自己的目录，会把官方类一律误拒。
@@ -363,9 +378,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         {
             $roots[]=$selfSrc;
         }
+        $realFile=realpath($file);
         foreach($roots as $root)
         {
-            if(Path::pathWithin($file, $root))
+            if(Path::pathWithin($file, $root) || ($realFile !== false && Path::pathWithin($realFile, $root)))
             {
                 return true;
             }

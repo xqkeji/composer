@@ -8,5 +8,6 @@ return [
 		'method'=>'',//请求方法
 	],
 	*/
+	//入口（根路径 /）写在站点全局 config/router.php，模块不注册 /。
 
 ];
